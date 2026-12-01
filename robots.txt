@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://albayaan.pro/sitemap.xml
