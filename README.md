@@ -1,92 +1,94 @@
 # ALBAYAAN.PRO
 
-Al-Bayaan College learning platform.
+Al-Bayaan College online learning platform.
 
-## Frontend
+## Source structure
 
-This repository uses plain HTML, CSS and JavaScript. The main application is served from `index.html`; the other HTML files provide direct entry points for the Home, Courses, Course Details, Register, Login, Student Dashboard, Learning, Admin, Packages and Password Reset routes.
+This is a static website built with plain HTML, CSS and JavaScript. It does not require Next.js, TypeScript, a package manager or a build step.
 
-The site uses Supabase Auth, PostgreSQL, private Supabase Storage and a protected Edge Function for administrator operations.
+- `index.html` — application shell
+- `styles.css` — responsive navy, white and light-blue design
+- `app.js` — application routes, forms, student portal and admin dashboard
+- `config.js` — public Supabase project URL and publishable key
+- `assets/al-bayaan-logo.svg` — white-background SVG crest artwork
+- `supabase/functions/admin-users/index.ts` — server-side admin-only user management
+- `supabase/migrations/` — one-time billing and bootstrap migration source
+- `.github/workflows/validate-static.yml` — automated HTML and JavaScript checks
+- `vercel.json` — static hosting headers and clean URLs
 
-## Branding
+## Pages
 
-- Primary navy: `#162E4B`
-- Deep blue: `#052B55`
+Home, Courses, Course Details, Register, Login, Student Dashboard, Learning Page, Admin Dashboard, Packages, Password Reset and First Administrator Bootstrap.
+
+## Brand palette
+
+- Navy: `#162E4B`
+- Deep action blue: `#052B55`
 - Pale blue: `#E6F0FE`
-- Light blue: `#EDF4FE`
+- Soft blue: `#EDF4FE`
 - White: `#FFFFFF`
 - Light grey: `#F4F6FA`
-- Original crest artwork is represented in `assets/al-bayaan-logo.svg`.
 
-## Courses and pricing
+The crest SVG is a vector recreation based on the college crest supplied for this project and retains a white background.
 
-Sixteen individual courses are configured with the prices supplied by the academy. Individual courses use one-time USD payments. Once an administrator approves the payment, access does not expire; an administrator may revoke it.
+## Courses and payment
+
+All 16 supplied individual courses are configured as one-time USD purchases. Once a payment is verified and approved, course access is permanent unless an administrator revokes it.
 
 Packages:
 - Basic — $15
 - Premium — $25
 - Pro — $50
 
-Package inclusions can be configured by the administrator. The academy should confirm which courses belong in each package before accepting package payments.
+Package inclusions are intentionally not invented. The administrator configures the included courses after the academy confirms them. Package purchases are one-time payments; the included course list is snapshotted when a payment request is submitted.
 
-## Manual payments
+Payment methods:
+- Zaad — 0636042512
+- Waafi — 0636042512
 
-- Zaad: 0636042512
-- Waafi: 0636042512
+Students submit a transaction reference and payment screenshot. Administrators manually verify the transfer before approving access. Uploading a screenshot never approves a payment automatically.
 
-Students select a method, submit the transaction reference and upload a payment screenshot. An administrator must independently verify the payment before approval. Screenshots do not trigger automatic approval.
+## Supabase
 
-## Supabase project
+Project reference: `xekjfcmgrvosbrmkdwhh`.
 
-Project reference: `xekjfcmgrvosbrmkdwhh`
+The frontend contains only the Supabase publishable key. The service-role key is not stored in browser code or this repository.
 
-The frontend uses the Supabase publishable key only. The service-role key is never stored in browser code.
+The connected database includes profiles, courses, packages, package inclusions, sections, lessons, materials, payment requests, package payment snapshots, subscriptions (reserved for future billing, not used for individual courses), permanent course entitlements, lesson progress and audit logs.
 
-The connected database includes:
-- Student profiles and roles
-- Course catalogue, sections and lessons
-- Packages and package course inclusions
-- Manual payment requests and approval workflow
-- Permanent course entitlements
-- Lesson progress
-- Audit logs
-- Private payment-proof and course-material storage buckets
-- Row Level Security policies on application tables
+All exposed application tables use Row Level Security. Payment screenshots and learning PDFs use private Storage buckets. Signed URLs are created only after the relevant access check.
 
-A server-side `admin-users` Edge Function handles administrator-only authentication user operations. It checks the signed-in user's database role before invoking Supabase Auth Admin APIs.
+The `admin-users` Edge Function validates the signed-in user and administrator role before using the service-role key for protected Supabase Auth Admin operations.
 
-## First administrator bootstrap
+## First administrator: one-time bootstrap
 
-The first administrator is created only through the one-time bootstrap page.
-
-1. Register a normal student account using the email address that should own the platform.
-2. Confirm the account if email confirmation is enabled, then sign in.
+1. Register a normal student account with the email that should own the academy.
+2. Verify the email if Supabase email confirmation is enabled, then sign in.
 3. Open `bootstrap.html`.
-4. Enter the private one-time bootstrap code provided separately to the platform owner.
-5. The database verifies the code, promotes that account to administrator and atomically consumes the bootstrap state. Further bootstrap attempts are permanently rejected.
+4. Enter the private one-time code supplied separately to the platform owner.
+5. The database validates the code, promotes that signed-in account to administrator and consumes the bootstrap state in the same transaction.
 
-The code is deliberately not committed to this repository. Do not add it to any frontend file, environment variable exposed to the browser, or public source control.
+The bootstrap code itself is not in this repository. Only its SHA-256 hash is stored in the database and migration source. The bootstrap is locked after the first successful use; no public admin registration or second-admin bootstrap is available.
 
 ## Admin capabilities
 
-- Review, approve and reject Zaad/Waafi payment requests
-- View uploaded payment proofs using short-lived signed URLs
-- Manage course catalogue, sections, lessons and PDF materials
-- Configure one-time package prices and confirmed inclusions
-- Update Zaad and Waafi account numbers
-- Review student accounts, edit names/emails, send password-reset emails and suspend/restore student access
+- Approve or reject manual payments and view payment proof
+- Manage courses, prices, sections, lessons and PDF materials
+- Manage packages and their confirmed course inclusions
+- Change Zaad and Waafi account numbers
+- View students, edit names and email addresses, send password-reset emails, suspend or restore accounts
 - Grant and revoke permanent course access
 - Change the administrator's own password
 
-## Deployment
+## Deployment status
 
-The site is static and intended for Vercel or another static host. For Vercel, import this repository with the project root set to the repository root. No Node build command is required; the application uses static HTML, CSS and JavaScript and loads Supabase JS from the CDN.
+The website source and Supabase integration source are stored in this repository. The connected Supabase project has been configured separately. A production hosting deployment and production-domain Auth redirect configuration still need to be completed after the academy chooses its final hosting URL.
 
-Set the Supabase Auth Site URL and allowed redirect URLs to the production domain before enabling registration and password recovery. Configure the academy's preferred email confirmation policy and SMTP provider in Supabase Auth.
+For Vercel, import this repository with the repository root as the project root. No build command is needed; serve the static files directly. Set Supabase Auth Site URL and allowed redirect URLs to the final domain before enabling live registration and password recovery.
 
-## Operational notes
+## Important security notes
 
-- Unlisted YouTube videos can still be shared by anyone who obtains the URL; embedding them does not make the video private.
-- PDF materials and payment screenshots are stored in private buckets and are accessed through short-lived signed URLs after access checks.
-- Production SMTP, custom domain registration, paid hosting and video delivery may have separate costs.
-- Do not place the Supabase service-role key in this repository.
+- Unlisted YouTube videos are not private; anyone who obtains the URL may share it. The platform gates lesson metadata and PDFs, but YouTube cannot provide strict video access control.
+- Private PDFs and payment screenshots are accessed through short-lived signed URLs.
+- Never add the Supabase service-role key or plaintext administrator bootstrap code to this repository.
+- SMTP, a custom domain, paid hosting and any future private video delivery may have separate costs.
