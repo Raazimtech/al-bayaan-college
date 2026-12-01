@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" role="img" aria-labelledby="title desc">
+<title id="title">Al-Bayaan College crest</title><desc id="desc">Navy academic shield with four pale blue learning symbols, a leafy wreath, stars and Al-Bayaan College banner.</desc>
+<rect width="500" height="500" fill="#ffffff"/>
+<g fill="none" stroke="#17334d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+<path d="M113 365C38 307 68 170 152 112M387 365c75-58 45-195-39-253"/>
+<path d="M104 330l-28-13 13 28 26 7M89 286l-30-5 17 25 25 1M89 240l-29 5 22 21 24-7M106 195l-26 13 28 13 22-16M134 153l-17 24 31 1 15-26M168 126l-5 28 29-9 4-29M396 330l28-13-13 28-26 7M411 286l30-5-17 25-25 1M411 240l29 5-22 21-24-7M394 195l26 13-28 13-22-16M366 153l17 24-31 1-15-26M332 126l5 28-29-9-4-29"/>
+</g>
+<g fill="#17334d"><path d="M250 51l10 22 24 3-18 16 5 24-21-12-21 12 5-24-18-16 24-3z"/><path d="M184 66l7 15 17 2-13 11 3 17-14-9-15 9 4-17-13-11 17-2z"/><path d="M316 66l7 15 17 2-13 11 3 17-14-9-15 9 4-17-13-11 17-2z"/></g>
+<path d="M250 118c-23 18-51 19-91 20v151c0 53 38 92 91 112 53-20 91-59 91-112V138c-40-1-68-2-91-20z" fill="#153b63" stroke="#17334d" stroke-width="8"/>
+<path d="M250 156c-22 12-48 14-70 14v92h70z" fill="#a7d8f4"/><path d="M250 156c22 12 48 14 70 14v92h-70z" fill="#d4eefe"/>
+<path d="M180 270h70v103c-28-13-52-28-70-49z" fill="#b4def5"/><path d="M250 270h70v54c-18 21-42 36-70 49z" fill="#e0f3fc"/>
+<g fill="none" stroke="#16436b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M198 190q15-12 30 0v28q-15-9-30 0zM228 190q15-12 30 0v28q-15-9-30 0zM228 190v29"/>
+<circle cx="286" cy="197" r="25"/><path d="M261 197h50M286 172c-12 14-12 36 0 50M286 172c12 14 12 36 0 50M267 181q19 16 38 0M267 213q19-16 38 0"/>
+<path d="M202 329c-1-17 10-30 25-30s26 13 25 30c0 10-6 15-11 22h-28c-5-7-11-12-11-22zM218 358h18M220 366h14M227 286v-10M202 296l-7-7M250 296l7-7M193 327h-10M261 327h-10"/>
+<path d="M275 359l39-46 13 11-39 46-18 6zM313 313l10-11 13 11-10 12M270 366l-5 16 16-6"/>
+</g>
+<path d="M119 398l-18 39 38-13 14 30 24-25 73 20 73-20 24 25 14-30 38 13-18-39" fill="#153b63" stroke="#17334d" stroke-width="6"/>
+<path d="M145 404l105 31 105-31-19 58H164z" fill="#153b63" stroke="#ffffff" stroke-width="3"/>
+<text x="250" y="443" fill="#ffffff" font-family="Georgia,serif" font-size="21" font-weight="bold" text-anchor="middle" letter-spacing="1">AL-BAYAAN COLLEGE</text>
+</svg>
