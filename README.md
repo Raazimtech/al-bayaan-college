@@ -29,7 +29,7 @@ Home, Courses, Course Details, Register, Login, Student Dashboard, Learning Page
 - White: `#FFFFFF`
 - Light grey: `#F4F6FA`
 
-The crest SVG is a vector recreation based on the college crest supplied for this project and retains a white background.
+The supplied crest reference is recreated as a white-background SVG asset in `assets/al-bayaan-logo.svg`.
 
 ## Courses and payment
 
