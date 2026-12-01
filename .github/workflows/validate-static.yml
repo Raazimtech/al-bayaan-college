@@ -1,0 +1,47 @@
+name: Validate ALBAYAAN.PRO static site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check application JavaScript
+        run: node --check app.js
+      - name: Check configuration and route files
+        run: |
+          node -e "const fs=require('fs'); const c=fs.readFileSync('config.js','utf8'); if(!c.includes('ALBAYAAN_CONFIG') || !c.includes('supabase.co')) process.exit(1); const j=JSON.parse(fs.readFileSync('vercel.json','utf8')); if(j.cleanUrls!==true) process.exit(1);"
+          test -f index.html
+          test -f styles.css
+          test -f config.js
+          test -f assets/al-bayaan-logo.svg
+          test -f courses.html
+          test -f course-details.html
+          test -f login.html
+          test -f register.html
+          test -f dashboard.html
+          test -f learning.html
+          test -f admin.html
+          test -f bootstrap.html
+      - name: Validate HTML structure
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Parser(HTMLParser):
+              pass
+          files = sorted(Path('.').glob('*.html'))
+          assert len(files) >= 10, f"Expected at least 10 page entry points, found {len(files)}"
+          for path in files:
+              parser = Parser()
+              parser.feed(path.read_text(encoding='utf-8'))
+              parser.close()
+          print(f"Validated {len(files)} HTML entry points.")
+          PY
