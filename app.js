@@ -15,7 +15,7 @@ async function ensureSupabase(){
  const {SUPABASE_URL,SUPABASE_KEY}=window.ALBAYAAN_CONFIG||{};
  if(!SUPABASE_URL||!SUPABASE_KEY)throw new Error("The learning services are not configured.");
  if(!window.supabase?.createClient){
-  if(!supabasePromise)supabasePromise=new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error("Unable to load the secure learning service. Please check your connection and try again."));document.head.appendChild(script)});
+  if(!supabasePromise)supabasePromise=new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js";script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error("Unable to load the secure learning service. Please check your connection and try again."));document.head.appendChild(script)});
   try{await supabasePromise}catch(error){supabasePromise=null;throw error}
  }
  if(!window.supabase?.createClient)throw new Error("The learning service could not be initialized.");
