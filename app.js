@@ -16,11 +16,11 @@ async function ensureSupabase(){
  if(!SUPABASE_URL||!SUPABASE_KEY)throw new Error("The learning services are not configured.");
  if(!window.supabase?.createClient){
   if(!supabasePromise)supabasePromise=new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";script.async=true;script.onload=resolve;script.onerror=()=>reject(new Error("Unable to load the secure learning service. Please check your connection and try again."));document.head.appendChild(script)});
-  await supabasePromise;
+  try{await supabasePromise}catch(error){supabasePromise=null;throw error}
  }
  if(!window.supabase?.createClient)throw new Error("The learning service could not be initialized.");
  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
- sb.auth.onAuthStateChange(async event=>{try{await identify();if(event==="PASSWORD_RECOVERY"&&params().page!=="reset")go("reset")}catch(error){console.error("Authentication state update failed",error)}});
+ sb.auth.onAuthStateChange((event)=>{Promise.resolve().then(async()=>{try{await identify();if(event==="PASSWORD_RECOVERY"&&params().page!=="reset")go("reset")}catch(error){console.error("Authentication state update failed",error)}})});
  return sb;
 }
 async function loadPaymentMethods(){await ensureSupabase();const {data,error}=await sb.from("payment_methods").select("*").eq("is_enabled",true).order("display_order");if(error)throw error;methods=data||[];return methods}
