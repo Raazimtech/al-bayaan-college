@@ -1,86 +1,92 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#162E4B"><title>Administrator Setup | Al-Bayaan College</title>
-<link rel="icon" href="al%20bayaan%20logo.png"><link rel="stylesheet" href="styles.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#173B60">
+<title>First Administrator Setup | Al-Bayaan College</title>
 <style>
-.bootstrap-wrap{min-height:70vh;display:grid;place-items:center;padding:48px 16px}
-.bootstrap-card{width:min(100%,540px);padding:34px;border:1px solid #DCE5EF;border-radius:12px;background:#fff;box-shadow:0 12px 35px rgba(22,46,75,.08)}
-.bootstrap-logo{display:flex;align-items:center;gap:12px;color:#162E4B;font-weight:800;margin-bottom:28px}
-.bootstrap-logo img{width:58px;height:58px;object-fit:contain;background:#fff}
-.bootstrap-logo small{display:block;font-size:10px;letter-spacing:1.2px;color:#64748B}
-.bootstrap-title{font-size:29px;line-height:1.2;color:#162E4B;margin:0 0 10px}
-.bootstrap-copy{color:#64748B;margin:0 0 22px}
-.bootstrap-form{display:grid;gap:14px;margin-top:20px}
-.bootstrap-form label{font-size:12px;font-weight:750;color:#40536A}
-.bootstrap-form input{width:100%;border:1px solid #CBD7E4;border-radius:7px;padding:13px;outline:none}
-.bootstrap-form input:focus{border-color:#5B88BD;box-shadow:0 0 0 3px #E8F1FB}
-.bootstrap-message{font-size:13px;border-radius:7px;padding:12px;margin-top:15px;background:#EDF4FE;color:#25496F;white-space:pre-wrap}
-.bootstrap-message.error{background:#FFF0F0;color:#9B2732}
-.bootstrap-message.success{background:#EAF7F0;color:#176444}
-.bootstrap-foot{font-size:12px;color:#64748B;margin-top:20px}
+:root{color-scheme:light;--navy:#173B60;--ink:#20364D;--muted:#687D91;--line:#DCE5EF;--blue:#245B8F}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#F3F6FA;color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{height:72px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.header-inner{width:min(1080px,calc(100% - 36px));margin:auto;display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:800;color:var(--navy);font-size:17px;letter-spacing:.1px}
+.header-link{color:var(--blue);font-size:13px;font-weight:700;text-decoration:none}
+main{min-height:calc(100vh - 132px);display:grid;place-items:center;padding:48px 18px}
+.card{width:min(100%,560px);background:#fff;border:1px solid var(--line);padding:clamp(24px,5vw,42px);box-shadow:0 12px 36px rgba(23,59,96,.07)}
+.eyebrow{font-size:10px;letter-spacing:2px;color:#63809C;font-weight:800;text-transform:uppercase}
+h1{font-size:clamp(28px,5vw,36px);line-height:1.15;color:var(--navy);letter-spacing:-1.2px;margin:12px 0}
+.intro{color:var(--muted);margin:0 0 24px}
+.form{display:grid;gap:15px}
+.field{display:grid;gap:6px}
+label{font-size:12px;font-weight:750;color:#40566D}
+input{width:100%;border:1px solid #C9D5E2;border-radius:6px;padding:13px 14px;background:#fff;color:var(--ink);font:inherit;outline:none}
+input:focus{border-color:#5B88BD;box-shadow:0 0 0 3px #E8F1FB}
+button{border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:6px;padding:13px 17px;font:700 14px inherit;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+.notice{background:#F1F5F9;border-left:3px solid #7795B2;padding:12px 14px;color:#536A80;font-size:13px;margin:18px 0}
+.message{display:none;padding:13px 14px;margin-top:16px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.message.error{display:block;background:#FFF0F0;color:#982F38}
+.message.success{display:block;background:#EAF7F0;color:#176444}
+footer{height:60px;border-top:1px solid var(--line);background:#fff;display:flex;align-items:center;color:#718397;font-size:11px}
+.footer-inner{width:min(1080px,calc(100% - 36px));margin:auto;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:520px){header{height:64px}.card{padding:23px 19px}main{padding:26px 14px}}
 </style>
 </head>
 <body>
-<header class="top"><div class="shell nav"><a class="brand" href="index.html"><img src="al%20bayaan%20logo.png" alt="Al-Bayaan College crest"><span>Al-Bayaan College<small>AL-BAYAAN COLLEGE</small></span></a><div class="navright"><a class="btn light small" href="index.html">Back to website</a></div></div></header>
-<main class="bootstrap-wrap"><section class="bootstrap-card">
-<div class="bootstrap-logo"><img src="al%20bayaan%20logo.png" alt=""><span>Al-Bayaan College<small>AL-BAYAAN COLLEGE</small></span></div>
-<div class="eyebrow">SECURE INITIALIZATION</div>
-<h1 class="bootstrap-title">Create the first administrator</h1>
-<p class="bootstrap-copy">This private setup can be completed once only. Sign in with the account that should own the academy platform, then enter the one-time code supplied to the platform owner.</p>
-<div id="bootstrapState" class="notice">Checking your account and bootstrap status…</div>
-<form id="bootstrapForm" class="bootstrap-form hidden">
-<div><label for="bootstrapCode">Private one-time bootstrap code</label><input id="bootstrapCode" name="code" type="password" minlength="30" maxlength="120" autocomplete="off" required></div>
-<button class="btn" id="activateButton" type="submit">Activate first administrator</button>
+<header><div class="header-inner"><div class="brand">Al-Bayaan College</div><a class="header-link" href="https://al-bayaan-college.vercel.app/">Back to website</a></div></header>
+<main>
+<section class="card">
+<div class="eyebrow">Secure one-time initialization</div>
+<h1>Create the first administrator</h1>
+<p class="intro">Create the college's first administrator account. This setup can succeed once only. The administrator signs in with a username and password, not an email address.</p>
+<div class="notice">You need the private one-time setup code supplied to the platform owner. Do not share it. Choose a strong password of at least 12 characters.</div>
+<form id="bootstrapForm" class="form">
+<div class="field"><label for="fullName">Administrator full name</label><input id="fullName" name="full_name" required minlength="2" maxlength="100" autocomplete="name"></div>
+<div class="field"><label for="username">Administrator username</label><input id="username" name="username" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+<div class="field"><label for="password">Administrator password</label><input id="password" name="password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></div>
+<div class="field"><label for="confirm">Confirm password</label><input id="confirm" name="confirm" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></div>
+<div class="field"><label for="code">Private one-time setup code</label><input id="code" name="bootstrap_code" type="password" required minlength="30" maxlength="120" autocomplete="off"></div>
+<button id="submitButton" type="submit">Create first administrator</button>
 </form>
-<div id="bootstrapMessage" class="bootstrap-message hidden" role="status"></div>
-<p class="bootstrap-foot">After successful activation, the database permanently locks this bootstrap. It cannot be used to create another administrator. Do not share the code.</p>
-</section></main>
-<footer class="footer"><div class="shell footer-grid"><div><b>Al-Bayaan College</b><br><small>Al-Bayaan College</small></div><small>© <span id="year"></span> Al-Bayaan College.</small></div></footer>
+<div id="message" class="message" role="status" aria-live="polite"></div>
+<p class="intro" style="font-size:12px;margin:20px 0 0">After setup, this bootstrap is permanently locked. Sign in from the live college website using the username and password you created.</p>
+</section>
+</main>
+<footer><div class="footer-inner"><span>Al-Bayaan College</span><span>© <span id="year"></span> Al-Bayaan College</span></div></footer>
 <script>
-(() => {
- "use strict";
- const cfg=window.ALBAYAAN_CONFIG||{};
- const client=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY);
- const state=document.getElementById("bootstrapState");
- const form=document.getElementById("bootstrapForm");
- const message=document.getElementById("bootstrapMessage");
- const showMessage=(text,type)=>{message.textContent=text;message.className="bootstrap-message "+(type||"");message.classList.remove("hidden")};
- document.getElementById("year").textContent=new Date().getFullYear();
- async function init(){
-   if(!cfg.SUPABASE_URL||!cfg.SUPABASE_KEY){state.textContent="Supabase configuration is missing.";state.className="notice error";return}
-   const {data:{session},error:sessionError}=await client.auth.getSession();
-   if(sessionError||!session){state.innerHTML='You must sign in with the account that should become the first administrator. <a href="login.html" style="font-weight:800;text-decoration:underline">Sign in</a> first.';state.className="notice";return}
-   const {data:ready,error}=await client.rpc("admin_bootstrap_available");
-   if(error){state.textContent="Could not verify bootstrap status: "+error.message;state.className="notice error";return}
-   if(!ready){state.textContent="Bootstrap is permanently closed. An administrator already exists or the one-time setup was consumed.";state.className="notice error";return}
-   const {data:profile}=await client.from("profiles").select("username").eq("id",session.user.id).maybeSingle();
-   state.textContent="Signed in as "+(profile?.username||"administrator")+". The one-time bootstrap is available.";
-   state.className="notice success";
-   form.classList.remove("hidden");
+"use strict";
+const SUPABASE_URL="https://xekjfcmgrvosbrmkdwhh.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_2NW_L9UM7EMzQaNqNURWpQ_9hb5gG2H";
+const form=document.getElementById("bootstrapForm");
+const button=document.getElementById("submitButton");
+const message=document.getElementById("message");
+document.getElementById("year").textContent=new Date().getFullYear();
+function showMessage(text,type){message.textContent=text;message.className="message "+type}
+form.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const data=new FormData(form);
+ const password=String(data.get("password")||"");
+ if(password!==data.get("confirm")){showMessage("The passwords do not match.","error");return}
+ button.disabled=true;button.textContent="Creating administrator…";message.className="message";
+ try{
+  const response=await fetch(SUPABASE_URL+"/functions/v1/username-auth",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY},
+   body:JSON.stringify({action:"bootstrap_admin",full_name:data.get("full_name"),username:data.get("username"),password,bootstrap_code:data.get("bootstrap_code")})
+  });
+  const result=await response.json().catch(()=>({error:"The server returned an invalid response."}));
+  if(!response.ok||!result.success)throw new Error(result.error||"Administrator setup failed.");
+  form.reset();
+  showMessage("First administrator created successfully. The one-time bootstrap is now locked. Go to the live college website and sign in with your new username and password.","success");
+  button.textContent="Administrator created";
+ }catch(error){
+  showMessage(error.message||"Unable to create the administrator. Please try again.","error");
+  button.disabled=false;button.textContent="Create first administrator";
  }
- form.addEventListener("submit",async event=>{
-   event.preventDefault();
-   const button=document.getElementById("activateButton");
-   button.disabled=true;button.textContent="Activating…";
-   message.classList.add("hidden");
-   const code=new FormData(form).get("code");
-   const {error}=await client.rpc("bootstrap_first_admin",{p_code:code});
-   if(error){
-     showMessage(error.message,"error");
-     button.disabled=false;button.textContent="Activate first administrator";
-     return;
-   }
-   form.classList.add("hidden");
-   state.textContent="Administrator account successfully activated. The one-time bootstrap is now permanently locked.";
-   state.className="notice success";
-   showMessage("You are now the first administrator. Opening the admin dashboard…","success");
-   setTimeout(()=>{window.location.href="admin.html"},1200);
- });
- init().catch(error=>{state.textContent="Unable to check administrator bootstrap: "+(error?.message||String(error));state.className="notice error"});
-})();
+});
 </script>
-</body></html>
+</body>
+</html>
