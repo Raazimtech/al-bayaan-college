@@ -14,34 +14,50 @@ jobs:
         with:
           node-version: 22
       - name: Check application JavaScript
-        run: node --check app.js
-      - name: Check configuration and route files
         run: |
-          node -e "const fs=require('fs'); const c=fs.readFileSync('config.js','utf8'); if(!c.includes('ALBAYAAN_CONFIG') || !c.includes('supabase.co')) process.exit(1); const j=JSON.parse(fs.readFileSync('vercel.json','utf8')); if(j.cleanUrls!==true) process.exit(1);"
-          test -f index.html
-          test -f styles.css
-          test -f config.js
-          test -f assets/al-bayaan-logo.svg
-          test -f courses.html
-          test -f course-details.html
-          test -f login.html
-          test -f register.html
-          test -f dashboard.html
-          test -f learning.html
-          test -f admin.html
-          test -f bootstrap.html
-      - name: Validate HTML structure
+          node --check app.js
+          node --check catalog.js
+          node --check config.js
+      - name: Check GitHub Pages entry points and routes
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const required = [
+            'index.html', 'styles.css', 'config.js', 'catalog.js', 'app.js',
+            'courses.html', 'course-details.html', 'packages.html',
+            'package-details.html', 'checkout.html', 'login.html',
+            'register.html', 'dashboard.html', 'learning.html',
+            'admin.html', 'reset-password.html', '.nojekyll'
+          ];
+          for (const file of required) {
+            if (!fs.existsSync(file)) throw new Error('Missing required site file: ' + file);
+          }
+          const app = fs.readFileSync('app.js', 'utf8');
+          if (!app.includes('admin.html#admin/overview')) throw new Error('Admin sign-in redirect is missing.');
+          if (!app.includes('edgeFunctionErrorMessage')) throw new Error('Readable authentication errors are not handled.');
+          const invalidRootRoutes = /["']\/(?:courses|packages|login|dashboard|admin|checkout|learning|reset-password|course-details|package-details)(?:["'#])/;
+          if (invalidRootRoutes.test(app)) throw new Error('A root-absolute route will break under the GitHub Pages project path.');
+          console.log('Required static pages and GitHub Pages routes are present.');
+          NODE
+      - name: Validate HTML structure and relative links
         run: |
           python - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
           class Parser(HTMLParser):
-              pass
+              def __init__(self):
+                  super().__init__()
+                  self.bad = []
+              def handle_starttag(self, tag, attrs):
+                  for key, value in attrs:
+                      if key in ('href', 'src') and value and value.startswith('/'):
+                          self.bad.append((tag, key, value))
           files = sorted(Path('.').glob('*.html'))
-          assert len(files) >= 10, f"Expected at least 10 page entry points, found {len(files)}"
+          assert len(files) >= 12, f"Expected at least 12 HTML entry points, found {len(files)}"
           for path in files:
               parser = Parser()
               parser.feed(path.read_text(encoding='utf-8'))
               parser.close()
-          print(f"Validated {len(files)} HTML entry points.")
+              assert not parser.bad, f"{path} contains root-absolute links: {parser.bad}"
+          print(f"Validated {len(files)} HTML pages and relative asset/navigation paths.")
           PY
