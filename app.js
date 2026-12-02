@@ -35,10 +35,10 @@ async function identify(){
   profile=p;
   if(!profile||profile.account_status!=="approved"){await sb.auth.signOut();session=null;profile=null;}
  }
- const account=$("#accountLink"),studentLink=$("#studentDashboardLink"),logout=$("#logoutBtn");
+ const account=$("#accountLink"),studentLinks=[$("#studentDashboardLink"),$("#studentDashboardFooterLink")].filter(Boolean),logout=$("#logoutBtn");
  const isAdmin=profile?.role==="admin";
  if(account){account.textContent=session?"My account":"Sign in";account.href=session?(isAdmin?"/admin#admin/overview":"/dashboard"):"/login";}
- if(studentLink){studentLink.textContent="Student Dashboard";studentLink.href=session?(isAdmin?"/admin#admin/students":"/dashboard"):"/login";}
+ studentLinks.forEach(studentLink=>{studentLink.textContent="Student Dashboard";studentLink.href=session?(isAdmin?"/admin#admin/students":"/dashboard"):"/login";});
  if(logout)logout.classList.toggle("hidden",!session);
 }
 function applyLanguage(){const so=lang==="so";$("#language").textContent=so?"EN":"SO";const links=$("#links")?.querySelectorAll("a")||[];const nav=so?["Hoyga","Koorsooyinka","Xirmooyinka","Dashboard-ka ardayga"]:["Home","Courses","Packages","Student dashboard"];links.forEach((a,i)=>{if(nav[i])a.textContent=nav[i]});const account=$("#accountLink");if(account){if(!session)account.textContent=so?"Soo gal":"Sign in";else account.textContent=so?"Akoonkayga":"My account"}const logout=$("#logoutBtn");if(logout)logout.textContent=so?"Ka bax":"Sign out"
