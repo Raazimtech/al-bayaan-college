@@ -1,23 +1,34 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#162E4B"><meta name="description" content="ALBAYAAN.PRO — Al-Bayaan College online learning platform. Explore courses, enrol, learn and track your progress.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#162E4B">
+<meta name="description" content="ALBAYAAN.PRO — Al-Bayaan College online learning platform. Explore courses, enrol, learn and track your progress.">
 <title>ALBAYAAN.PRO | Al-Bayaan College</title>
 <link rel="icon" href="assets/al-bayaan-logo.svg">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="stylesheet" href="styles.css">
-
+<script defer src="catalog.js"></script>
+<script defer src="config.js"></script>
+<script defer src="app.js"></script>
 </head>
 <body>
 <header class="top"><div class="shell nav">
 <a class="brand" href="#home"><img src="assets/al-bayaan-logo.svg" alt="Al-Bayaan College crest"><span>ALBAYAAN.PRO<small>AL-BAYAAN COLLEGE</small></span></a>
 <nav id="links" class="links"><a href="#home">Home</a><a href="#courses">Courses</a><a href="#packages">Packages</a><a href="#dashboard">Student dashboard</a></nav>
-<div class="navright"><button class="btn light small" id="language">SO</button><a class="btn small" id="accountLink" href="#login">Sign in</a><button class="btn light small hidden" id="logoutBtn" type="button">Sign out</button><button class="btn light small mobile-menu" id="menu">☰</button></div>
+<div class="navright"><button class="btn light small" id="language" type="button">SO</button><a class="btn small" id="accountLink" href="#login">Sign in</a><button class="btn light small hidden" id="logoutBtn" type="button">Sign out</button><button class="btn light small mobile-menu" id="menu" type="button" aria-label="Open navigation">☰</button></div>
 </div></header>
-<main id="app"><div class="loader">Loading ALBAYAAN.PRO…</div></main>
+<main id="app">
+<section class="hero"><div class="shell hero-grid"><div><div class="eyebrow">AL-BAYAAN COLLEGE · ONLINE LEARNING</div><h1>Knowledge that opens doors.</h1><p>Build your skills with structured courses from Al-Bayaan College. Learn at your own pace and access your purchased learning materials from one place.</p><div class="actions" style="margin-top:24px"><a class="btn" href="#courses">Explore courses</a><a class="btn light" href="#register">Create student account</a></div></div><div class="hero-crest"><img src="assets/al-bayaan-logo.svg" alt="Al-Bayaan College crest"></div></div></section>
+<section class="section"><div class="shell"><div class="section-head"><div><div class="eyebrow">Start learning</div><h2>Explore our courses</h2><p class="sub">Choose a course and view its full details and enrolment instructions.</p></div><a class="btn light" href="#courses">View all courses</a></div><div class="grid"><article class="course"><div class="course-top"><div class="emoji">🇬🇧</div><span class="level">Beginner</span></div><div><h3>English for Beginners</h3><p>Start your English journey from zero. Learn the alphabet, basic words, greetings, numbers, and everyday conversations — all in an AI-powered environment.</p></div><div class="meta"><span>12 lessons</span><span>8 weeks</span><span>Certificate</span></div><div class="price-row"><span class="price">$15.00</span><a class="btn small" href="#course/english-for-beginners">View details</a></div></article>
+<article class="course"><div class="course-top"><div class="emoji">🇬🇧</div><span class="level">Intermediate</span></div><div><h3>Intermediate English</h3><p>Level up your English with intermediate grammar, speaking practice, writing skills, business English, and real-world conversation scenarios.</p></div><div class="meta"><span>12 lessons</span><span>10 weeks</span><span>Certificate</span></div><div class="price-row"><span class="price">$25.00</span><a class="btn small" href="#course/intermediate-english">View details</a></div></article>
+<article class="course"><div class="course-top"><div class="emoji">🇬🇧</div><span class="level">Advanced</span></div><div><h3>Advanced English Mastery</h3><p>Achieve fluency with advanced grammar, academic writing, public speaking, professional communication, and interview preparation.</p></div><div class="meta"><span>12 lessons</span><span>12 weeks</span><span>Certificate</span></div><div class="price-row"><span class="price">$35.00</span><a class="btn small" href="#course/advanced-english-mastery">View details</a></div></article>
+<article class="course"><div class="course-top"><div class="emoji">🇸🇦</div><span class="level">Beginner</span></div><div><h3>Arabic for Beginners</h3><p>Start your Arabic journey with the alphabet, basic vocabulary, greetings, numbers, and simple conversations — guided step by step.</p></div><div class="meta"><span>12 lessons</span><span>8 weeks</span><span>Certificate</span></div><div class="price-row"><span class="price">$15.00</span><a class="btn small" href="#course/arabic-for-beginners">View details</a></div></article>
+<article class="course"><div class="course-top"><div class="emoji">🇸🇦</div><span class="level">Intermediate</span></div><div><h3>Intermediate Arabic</h3><p>Strengthen your Arabic with intermediate grammar, Quran reading skills, conversational fluency, and Modern Standard Arabic.</p></div><div class="meta"><span>12 lessons</span><span>10 weeks</span><span>Certificate</span></div><div class="price-row"><span class="price">$25.00</span><a class="btn small" href="#course/intermediate-arabic">View details</a></div></article>
+<article class="course"><div class="course-top"><div class="emoji">📐</div><span class="level">Beginner</span></div><div><h3>Mathematics – School Level</h3><p>Master school mathematics from basic arithmetic to algebra, geometry, and statistics. Perfect for students grades 5–12.</p></div><div class="meta"><span>10 lessons</span><span>12 weeks</span><span>Certificate</span></div><div class="price-row"><span class="price">$20.00</span><a class="btn small" href="#course/mathematics-school-level">View details</a></div></article></div></div></section>
+<section class="section tint"><div class="shell"><div class="section-head"><div><div class="eyebrow">Simple enrolment</div><h2>How learning works</h2></div></div><div class="grid"><div class="panel"><h3>01. Choose a course</h3><p class="muted">Compare the course details and one-time price.</p></div><div class="panel"><h3>02. Submit payment</h3><p class="muted">Pay using Zaad or Waafi and submit your transaction reference and screenshot.</p></div><div class="panel"><h3>03. Get permanent access</h3><p class="muted">After the college verifies your payment, your course remains available in your dashboard.</p></div></div></div></section>
+<section class="section"><div class="shell banner"><div><h2>Take the next step in your education.</h2><p>Explore courses and find the right place to begin.</p></div><a class="btn" style="background:white;color:var(--navy)" href="#courses">Browse courses</a></div></section>
+</main>
 <footer class="footer"><div class="shell footer-grid"><div><div class="brand" style="color:white"><img src="assets/al-bayaan-logo.svg" alt=""><span style="color:white">ALBAYAAN.PRO<small style="color:#b6c7d9">AL-BAYAAN COLLEGE</small></span></div><p class="muted" style="color:#d3deea">Learning with purpose. Growing with knowledge.</p></div><div><b>Explore</b><p><a href="#courses">Courses</a> · <a href="#packages">Packages</a> · <a href="#login">Student login</a></p><small>© <span id="year"></span> Al-Bayaan College. All rights reserved.</small></div></div></footer>
-<script src="config.js"></script>
-<script src="app.js"></script>
-
-</body></html>
+</body>
+</html>
