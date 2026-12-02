@@ -4,31 +4,206 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#162E4B">
-<meta name="description" content="ALBAYAAN.PRO — Al-Bayaan College online learning platform. Explore courses, enrol, learn and track your progress.">
-<title>ALBAYAAN.PRO | Al-Bayaan College</title>
-<link rel="icon" href="assets/al-bayaan-logo.svg">
+<meta name="description" content="Discover Al-Bayaan College courses, flexible learning programmes and a secure online student learning experience.">
+<title>Al-Bayaan College | Learn with Purpose</title>
+<link rel="icon" type="image/png" href="al%20bayaan%20logo.png">
 <link rel="stylesheet" href="styles.css">
+<script>window.ALBAYAAN_INITIAL_ROUTE="home";</script>
 <script defer src="catalog.js"></script>
 <script defer src="config.js"></script>
 <script defer src="app.js"></script>
 </head>
-<body>
-<header class="top"><div class="shell nav">
-<a class="brand" href="#home"><img src="assets/al-bayaan-logo.svg" alt="Al-Bayaan College crest"><span>ALBAYAAN.PRO<small>AL-BAYAAN COLLEGE</small></span></a>
-<nav id="links" class="links"><a href="#home">Home</a><a href="#courses">Courses</a><a href="#packages">Packages</a><a href="#dashboard">Student dashboard</a></nav>
-<div class="navright"><button class="btn light small" id="language" type="button">SO</button><a class="btn small" id="accountLink" href="#login">Sign in</a><button class="btn light small hidden" id="logoutBtn" type="button">Sign out</button><button class="btn light small mobile-menu" id="menu" type="button" aria-label="Open navigation">☰</button></div>
-</div></header>
+<body class="home-page">
+<header class="top">
+  <div class="shell nav">
+    <a class="brand" href="index.html" aria-label="Al-Bayaan College home">
+      <img src="al%20bayaan%20logo.png" alt="Al-Bayaan College original logo">
+      <span>Al-Bayaan College<small>LEARNING · KNOWLEDGE · GROWTH</small></span>
+    </a>
+    <nav id="links" class="links" aria-label="Main navigation">
+      <a href="index.html" aria-current="page">Home</a>
+      <a href="courses.html">Courses</a>
+      <a href="packages.html">Packages</a>
+      <a href="dashboard.html">Student portal</a>
+    </nav>
+    <div class="navright">
+      <button class="btn light small language-btn" id="language" type="button" aria-label="Switch language">SO</button>
+      <a class="btn small" id="accountLink" href="login.html">Sign in</a>
+      <button class="btn light small hidden" id="logoutBtn" type="button">Sign out</button>
+      <button class="btn light small mobile-menu" id="menu" type="button" aria-label="Open navigation">☰</button>
+    </div>
+  </div>
+</header>
+
 <main id="app">
-<section class="hero"><div class="shell hero-grid"><div><div class="eyebrow">AL-BAYAAN COLLEGE · ONLINE LEARNING</div><h1>Knowledge that opens doors.</h1><p>Build your skills with structured courses from Al-Bayaan College. Learn at your own pace and access your purchased learning materials from one place.</p><div class="actions" style="margin-top:24px"><a class="btn" href="#courses">Explore courses</a><a class="btn light" href="#register">Create student account</a></div></div><div class="hero-crest"><img src="assets/al-bayaan-logo.svg" alt="Al-Bayaan College crest"></div></div></section>
-<section class="section"><div class="shell"><div class="section-head"><div><div class="eyebrow">Start learning</div><h2>Explore our courses</h2><p class="sub">Choose a course and view its full details and enrolment instructions.</p></div><a class="btn light" href="#courses">View all courses</a></div><div class="grid"><article class="course"><div class="course-top"><div class="emoji">🇬🇧</div><span class="level">Beginner</span></div><div><h3>English for Beginners</h3><p>Start your English journey from zero. Learn the alphabet, basic words, greetings, numbers, and everyday conversations — all in an AI-powered environment.</p></div><div class="meta"><span>12 lessons</span><span>8 weeks</span><span>Certificate</span></div><div class="price-row"><span class="price">$15.00</span><a class="btn small" href="#course/english-for-beginners">View details</a></div></article>
-<article class="course"><div class="course-top"><div class="emoji">🇬🇧</div><span class="level">Intermediate</span></div><div><h3>Intermediate English</h3><p>Level up your English with intermediate grammar, speaking practice, writing skills, business English, and real-world conversation scenarios.</p></div><div class="meta"><span>12 lessons</span><span>10 weeks</span><span>Certificate</span></div><div class="price-row"><span class="price">$25.00</span><a class="btn small" href="#course/intermediate-english">View details</a></div></article>
-<article class="course"><div class="course-top"><div class="emoji">🇬🇧</div><span class="level">Advanced</span></div><div><h3>Advanced English Mastery</h3><p>Achieve fluency with advanced grammar, academic writing, public speaking, professional communication, and interview preparation.</p></div><div class="meta"><span>12 lessons</span><span>12 weeks</span><span>Certificate</span></div><div class="price-row"><span class="price">$35.00</span><a class="btn small" href="#course/advanced-english-mastery">View details</a></div></article>
-<article class="course"><div class="course-top"><div class="emoji">🇸🇦</div><span class="level">Beginner</span></div><div><h3>Arabic for Beginners</h3><p>Start your Arabic journey with the alphabet, basic vocabulary, greetings, numbers, and simple conversations — guided step by step.</p></div><div class="meta"><span>12 lessons</span><span>8 weeks</span><span>Certificate</span></div><div class="price-row"><span class="price">$15.00</span><a class="btn small" href="#course/arabic-for-beginners">View details</a></div></article>
-<article class="course"><div class="course-top"><div class="emoji">🇸🇦</div><span class="level">Intermediate</span></div><div><h3>Intermediate Arabic</h3><p>Strengthen your Arabic with intermediate grammar, Quran reading skills, conversational fluency, and Modern Standard Arabic.</p></div><div class="meta"><span>12 lessons</span><span>10 weeks</span><span>Certificate</span></div><div class="price-row"><span class="price">$25.00</span><a class="btn small" href="#course/intermediate-arabic">View details</a></div></article>
-<article class="course"><div class="course-top"><div class="emoji">📐</div><span class="level">Beginner</span></div><div><h3>Mathematics – School Level</h3><p>Master school mathematics from basic arithmetic to algebra, geometry, and statistics. Perfect for students grades 5–12.</p></div><div class="meta"><span>10 lessons</span><span>12 weeks</span><span>Certificate</span></div><div class="price-row"><span class="price">$20.00</span><a class="btn small" href="#course/mathematics-school-level">View details</a></div></article></div></div></section>
-<section class="section tint"><div class="shell"><div class="section-head"><div><div class="eyebrow">Simple enrolment</div><h2>How learning works</h2></div></div><div class="grid"><div class="panel"><h3>01. Choose a course</h3><p class="muted">Compare the course details and one-time price.</p></div><div class="panel"><h3>02. Submit payment</h3><p class="muted">Pay using Zaad or Waafi and submit your transaction reference and screenshot.</p></div><div class="panel"><h3>03. Get permanent access</h3><p class="muted">After the college verifies your payment, your course remains available in your dashboard.</p></div></div></div></section>
-<section class="section"><div class="shell banner"><div><h2>Take the next step in your education.</h2><p>Explore courses and find the right place to begin.</p></div><a class="btn" style="background:white;color:var(--navy)" href="#courses">Browse courses</a></div></section>
+  <section class="hero home-hero">
+    <div class="shell hero-layout">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-line"></span> AL-BAYAAN COLLEGE · ONLINE LEARNING</div>
+        <h1>Knowledge for today.<br><em>Possibility for tomorrow.</em></h1>
+        <p class="hero-lede">A place to build understanding, strengthen skills and move forward with confidence. Explore structured programmes from Al-Bayaan College and learn at a pace that works for you.</p>
+        <div class="actions hero-actions">
+          <a class="btn" href="courses.html">Explore our courses <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="login.html">Already a student? Sign in <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="hero-note"><span class="note-mark">01</span><span>Learn with purpose. Grow through knowledge.</span></div>
+      </div>
+      <div class="hero-art" aria-label="Abstract educational illustration">
+        <div class="art-stamp">AL-BAYAAN<br><b>COLLEGE</b></div>
+        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+        <div class="art-page page-back"></div><div class="art-page page-front"></div>
+        <div class="art-book">
+          <svg viewBox="0 0 440 330" role="img" aria-label="Open book illustration">
+            <path d="M40 82 Q132 42 218 91 L218 264 Q130 218 40 259 Z" fill="#fff" stroke="#173B60" stroke-width="5"/>
+            <path d="M218 91 Q306 42 400 82 L400 259 Q306 218 218 264 Z" fill="#E4EFFB" stroke="#173B60" stroke-width="5"/>
+            <path d="M218 91 L218 264" stroke="#173B60" stroke-width="5"/>
+            <path d="M72 122 Q137 96 185 124 M72 154 Q135 130 185 158 M72 187 Q135 165 185 192" fill="none" stroke="#8CA8C6" stroke-width="5" stroke-linecap="round"/>
+            <path d="M251 124 Q315 96 367 122 M251 158 Q315 130 367 154 M251 192 Q315 165 367 187" fill="none" stroke="#8CA8C6" stroke-width="5" stroke-linecap="round"/>
+            <path d="M102 55 L125 24 L148 55 M317 55 L340 24 L363 55" fill="none" stroke="#B4CBE2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M56 281 Q218 310 385 281" fill="none" stroke="#173B60" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="art-circle circle-small"></div><div class="art-square"></div>
+        <div class="art-caption">LEARN<br>WITH INTENTION</div>
+        <div class="art-index">01 / 03</div>
+      </div>
+    </div>
+    <div class="hero-baseline"><div class="shell"><span>EDUCATION THAT MOVES YOU FORWARD</span><span>SCROLL TO EXPLORE ↓</span></div></div>
+  </section>
+
+  <section class="principles-strip">
+    <div class="shell principles-grid">
+      <div><span>01</span><b>Structured programmes</b><small>Clear learning paths</small></div>
+      <div><span>02</span><b>Learn at your pace</b><small>Study around your day</small></div>
+      <div><span>03</span><b>Your own learning space</b><small>Access approved course materials</small></div>
+    </div>
+  </section>
+
+  <section class="section intro-section">
+    <div class="shell intro-grid">
+      <div class="section-index">A / OUR APPROACH</div>
+      <div class="intro-heading">
+        <p class="eyebrow">More than a place to study</p>
+        <h2>Education should open doors, not create barriers.</h2>
+      </div>
+      <div class="intro-copy">
+        <p>Al-Bayaan College brings learning programmes together in one clear, accessible place. Whether you are strengthening a foundation or exploring a new subject, the goal is the same: build knowledge that you can carry into the next stage of your life.</p>
+        <a class="under-link" href="courses.html">Find a programme that fits you <span>↗</span></a>
+      </div>
+      <div class="intro-visual" aria-hidden="true">
+        <div class="visual-arc"></div><div class="visual-disc"></div>
+        <div class="visual-word">LEARN</div>
+        <div class="visual-lines"></div>
+        <span class="visual-caption">Curiosity is a beginning.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section featured-section">
+    <div class="shell">
+      <div class="section-heading-row">
+        <div><p class="eyebrow">B / SELECTED PROGRAMMES</p><h2>A first look at<br><em>what you can learn.</em></h2></div>
+        <div class="heading-aside"><p>Explore a few starting points below. The complete catalogue lives on its own page, where you can browse all available programmes.</p><a class="under-link" href="courses.html">View all courses <span>↗</span></a></div>
+      </div>
+      <div class="featured-list">
+        <article class="featured-course">
+          <div class="featured-number">01</div>
+          <div class="featured-symbol symbol-language"><span>A</span><span>ا</span><i></i></div>
+          <div class="featured-info"><span class="course-kicker">LANGUAGE · BEGINNER</span><h3>English for Beginners</h3><p>Build a confident foundation in everyday English, from the alphabet and essential vocabulary to simple conversations.</p></div>
+          <div class="featured-meta"><strong>$15</strong><span>8 weeks</span><a href="course-details.html#course/english-for-beginners" aria-label="View English for Beginners">↗</a></div>
+        </article>
+        <article class="featured-course">
+          <div class="featured-number">02</div>
+          <div class="featured-symbol symbol-maths"><span>∑</span><i>÷</i><b>+</b></div>
+          <div class="featured-info"><span class="course-kicker">MATHEMATICS · BEGINNER</span><h3>Mathematics – School Level</h3><p>Strengthen core mathematical understanding through arithmetic, algebra, geometry and statistics.</p></div>
+          <div class="featured-meta"><strong>$20</strong><span>12 weeks</span><a href="course-details.html#course/mathematics-school-level" aria-label="View Mathematics School Level">↗</a></div>
+        </article>
+        <article class="featured-course">
+          <div class="featured-number">03</div>
+          <div class="featured-symbol symbol-computer"><span>01</span><i>10</i><b>{ }</b></div>
+          <div class="featured-info"><span class="course-kicker">COMPUTER SCIENCE · ADVANCED</span><h3>Computer Science – University Level</h3><p>Explore algorithms, data structures, operating systems, databases and the principles behind software.</p></div>
+          <div class="featured-meta"><strong>$49</strong><span>16 weeks</span><a href="course-details.html#course/computer-science-university-level" aria-label="View Computer Science">↗</a></div>
+        </article>
+      </div>
+      <div class="catalogue-cta"><span>16 programmes currently listed</span><a class="btn outline" href="courses.html">Explore the full catalogue <span>↗</span></a></div>
+    </div>
+  </section>
+
+  <section class="section journey-section">
+    <div class="shell journey-layout">
+      <div class="journey-intro">
+        <p class="eyebrow">C / YOUR LEARNING JOURNEY</p>
+        <h2>Simple to begin.<br><em>Built for steady progress.</em></h2>
+        <p>Getting started is straightforward. Choose your programme, complete the enrolment steps and return to your learning space whenever you are ready.</p>
+      </div>
+      <div class="journey-steps">
+        <article><span class="step-no">01</span><div><h3>Choose your course</h3><p>Review the course description, level, duration and one-time price before deciding.</p></div><span class="step-mark">↗</span></article>
+        <article><span class="step-no">02</span><div><h3>Complete enrolment</h3><p>Submit your payment details and transaction proof. The college checks each payment manually.</p></div><span class="step-mark">↗</span></article>
+        <article><span class="step-no">03</span><div><h3>Enter your learning space</h3><p>After approval, sign in to access the materials for the course you purchased.</p></div><span class="step-mark">↗</span></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section disciplines-section">
+    <div class="shell">
+      <div class="discipline-top"><p class="eyebrow">D / KNOWLEDGE IN MANY FORMS</p><span>Different subjects. One place to keep learning.</span></div>
+      <div class="discipline-grid">
+        <div class="discipline-title"><h2>Find the subject<br>that <em>moves you.</em></h2></div>
+        <a class="discipline-item" href="courses.html"><span>01 / LANGUAGES</span><b>Communication<br>& expression</b><i>↗</i></a>
+        <a class="discipline-item" href="courses.html"><span>02 / SCIENCES</span><b>Explore how<br>things work</b><i>↗</i></a>
+        <a class="discipline-item" href="courses.html"><span>03 / DIGITAL</span><b>Ideas into<br>technology</b><i>↗</i></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section values-section">
+    <div class="shell values-layout">
+      <div class="values-mark">
+        <div class="values-ring"></div><div class="values-letter">ع</div>
+        <span>AL-BAYAAN<br>COLLEGE</span>
+      </div>
+      <div class="values-copy">
+        <p class="eyebrow">E / THE AL-BAYAAN EXPERIENCE</p>
+        <h2>Make room for<br><em>what comes next.</em></h2>
+        <p>Good learning is built through curiosity, consistency and access to the right materials. Al-Bayaan College brings those elements into a focused digital learning experience, with student accounts and course spaces designed to keep your studies organised.</p>
+        <div class="values-points"><span>Purposeful learning</span><span>Clear enrolment</span><span>Protected course materials</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section final-cta-section">
+    <div class="shell final-cta">
+      <div><p class="eyebrow">YOUR NEXT CHAPTER STARTS HERE</p><h2>Take the first step<br><em>towards something more.</em></h2></div>
+      <div><p>Browse the programmes, find a subject that interests you and begin your learning journey with Al-Bayaan College.</p><a class="btn" href="courses.html">Browse courses <span>↗</span></a></div>
+      <span class="cta-watermark">A</span>
+    </div>
+  </section>
 </main>
-<footer class="footer"><div class="shell footer-grid"><div><div class="brand" style="color:white"><img src="assets/al-bayaan-logo.svg" alt=""><span style="color:white">ALBAYAAN.PRO<small style="color:#b6c7d9">AL-BAYAAN COLLEGE</small></span></div><p class="muted" style="color:#d3deea">Learning with purpose. Growing with knowledge.</p></div><div><b>Explore</b><p><a href="#courses">Courses</a> · <a href="#packages">Packages</a> · <a href="#login">Student login</a></p><small>© <span id="year"></span> Al-Bayaan College. All rights reserved.</small></div></div></footer>
+
+<footer class="site-footer">
+  <div class="footer-sky" aria-hidden="true">
+    <svg viewBox="0 0 1440 230" preserveAspectRatio="none">
+      <path d="M0 155 C120 100 190 112 285 150 C380 188 470 170 550 116 C620 68 720 80 804 136 C890 192 1000 183 1080 124 C1170 58 1290 72 1440 142 L1440 230 L0 230Z" fill="#EAF2FB"/>
+      <path d="M0 182 C145 140 230 162 325 184 C440 210 510 165 620 154 C748 142 798 195 925 188 C1050 181 1092 126 1206 137 C1292 145 1370 176 1440 170 L1440 230 L0 230Z" fill="#DDEAF7"/>
+      <circle cx="180" cy="82" r="18" fill="#BBD0E5"/><circle cx="1260" cy="66" r="12" fill="#BBD0E5"/>
+      <path d="M90 105 C105 80 142 82 157 105 C177 105 189 121 184 139 L72 139 C62 123 72 108 90 105Z" fill="#fff" opacity=".9"/>
+      <path d="M1130 90 C1148 62 1193 64 1208 92 C1234 91 1250 110 1244 132 L1107 132 C1097 112 1108 94 1130 90Z" fill="#fff" opacity=".9"/>
+    </svg>
+    <div class="footer-cloud cloud-left"></div><div class="footer-cloud cloud-right"></div>
+    <span class="footer-orbit orbit-left"></span><span class="footer-orbit orbit-right"></span>
+  </div>
+  <div class="footer-main">
+    <div class="shell footer-content">
+      <div class="footer-brand-block">
+        <a class="brand footer-brand" href="index.html"><img src="al%20bayaan%20logo.png" alt="Al-Bayaan College original logo"><span>Al-Bayaan College<small>LEARNING · KNOWLEDGE · GROWTH</small></span></a>
+        <p>Learning with purpose.<br>Growing through knowledge.</p>
+      </div>
+      <div class="footer-column"><span class="footer-label">EXPLORE</span><a href="index.html">Home</a><a href="courses.html">Courses</a><a href="packages.html">Packages</a></div>
+      <div class="footer-column"><span class="footer-label">STUDENT ACCESS</span><a href="login.html">Sign in</a><a href="register.html">Create an account</a><a href="dashboard.html">Student portal</a></div>
+      <div class="footer-note"><span class="footer-label">AL-BAYAAN COLLEGE</span><p>A space to learn, discover and prepare for what comes next.</p></div>
+    </div>
+    <div class="shell footer-bottom"><span>© <span id="year"></span> Al-Bayaan College. All rights reserved.</span><span>Knowledge · Opportunity · Progress</span></div>
+  </div>
+</footer>
 </body>
 </html>
