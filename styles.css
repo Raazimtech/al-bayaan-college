@@ -38,8 +38,11 @@ body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#
 .art-orbit{position:absolute;border:1px solid #B6C9DC;border-radius:50%;z-index:-2}
 .orbit-one{width:440px;height:440px;transform:rotate(-22deg)}
 .orbit-two{width:350px;height:480px;transform:rotate(31deg);border-style:dashed;opacity:.7}
-.art-book{position:relative;width:min(100%,470px);z-index:2;transform:rotate(-5deg);filter:drop-shadow(0 24px 20px rgba(30,67,101,.12))}
-.art-book svg{display:block;width:100%;height:auto;overflow:visible}
+.hero-person{position:relative;width:min(100%,470px);height:520px;display:flex;align-items:flex-end;justify-content:center;z-index:2;filter:drop-shadow(0 24px 20px rgba(30,67,101,.12))}
+.hero-person img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;object-position:center bottom}
+.curiosity-photo{position:absolute;z-index:1;right:22px;top:22px;width:46%;height:calc(100% - 44px);object-fit:cover;object-position:center;border:1px solid rgba(91,120,150,.18)}
+.visual-word,.visual-lines,.visual-caption{z-index:2}
+.visual-caption{background:rgba(234,242,251,.88);padding:5px 8px}
 .art-stamp{position:absolute;top:31px;right:6%;z-index:4;color:var(--navy);font-size:10px;line-height:1.4;letter-spacing:2px;border:1px solid #AFC3D7;border-radius:50%;width:92px;height:92px;display:grid;place-content:center;text-align:center;transform:rotate(12deg);background:#F2F6FB}
 .art-stamp b{font-size:12px}
 .art-page{position:absolute;width:175px;height:220px;border:1px solid #9BB4CC;background:#DDE9F5;z-index:-1}
@@ -188,7 +191,7 @@ body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#
  .top{height:74px}.brand{font-size:14px}.brand img{width:46px;height:46px}.links{top:73px}
  .hero.home-hero{padding-top:45px}.hero-layout{grid-template-columns:1fr;min-height:auto}.hero-copy{padding-bottom:10px}
  .home-hero h1{font-size:clamp(43px,12vw,66px);letter-spacing:-2.7px}.hero-lede{font-size:15px}
- .hero-art{min-height:340px;margin-top:10px}.art-book{max-width:390px}.orbit-one{width:310px;height:310px}.orbit-two{width:250px;height:340px}
+ .hero-art{min-height:370px;margin-top:10px}.hero-person{height:370px;width:min(100%,360px)}.orbit-one{width:310px;height:310px}.orbit-two{width:250px;height:340px}
  .art-stamp{right:8%;top:3px;transform:scale(.8) rotate(12deg)}.art-caption{bottom:35px}.art-index{bottom:20px}
  .hero-baseline .shell{font-size:8px;letter-spacing:1px}
  .principles-grid{grid-template-columns:1fr;padding-top:13px;padding-bottom:13px}
