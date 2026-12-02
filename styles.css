@@ -40,7 +40,10 @@ body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#
 .orbit-two{width:350px;height:480px;transform:rotate(31deg);border-style:dashed;opacity:.7}
 .hero-person{position:relative;width:min(100%,470px);height:520px;display:flex;align-items:flex-end;justify-content:center;z-index:2;filter:drop-shadow(0 24px 20px rgba(30,67,101,.12))}
 .hero-person img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;object-position:center bottom}
-.curiosity-photo{position:absolute;z-index:1;right:22px;top:22px;width:46%;height:calc(100% - 44px);object-fit:cover;object-position:center;border:1px solid rgba(91,120,150,.18)}
+.hero-person img{position:relative;z-index:1}
+.hero-emerge-edge{position:absolute;z-index:3;left:50%;bottom:0;transform:translateX(-50%);width:min(88%,410px);height:30px;border-top:2px solid #9FB8D0;border-radius:50% 50% 0 0 / 52% 52% 0 0;background:#DCE8F4;box-shadow:0 -7px 16px rgba(30,67,101,.10);pointer-events:none}
+.intro-visual{grid-column:3/4;grid-row:2/4;min-height:230px;position:relative;overflow:hidden;background:#EAF2FB;border:1px solid #D4E0EC}
+.curiosity-photo{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;border:0;background:#EAF2FB}
 .visual-word,.visual-lines,.visual-caption{z-index:2}
 .visual-caption{background:rgba(234,242,251,.88);padding:5px 8px}
 .art-stamp{position:absolute;top:31px;right:6%;z-index:4;color:var(--navy);font-size:10px;line-height:1.4;letter-spacing:2px;border:1px solid #AFC3D7;border-radius:50%;width:92px;height:92px;display:grid;place-content:center;text-align:center;transform:rotate(12deg);background:#F2F6FB}
@@ -225,5 +228,5 @@ body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#
  .art-stamp{width:72px;height:72px;font-size:8px;top:20px}
  .art-stamp b{font-size:10px}
  .course-detail-image{max-width:100%;width:100%;height:180px}
- .curiosity-photo{right:14px;top:14px;width:47%;height:calc(100% - 28px)}
+ .curiosity-photo{inset:0;width:100%;height:100%}
 }
