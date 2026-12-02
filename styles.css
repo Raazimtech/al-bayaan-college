@@ -42,7 +42,7 @@ body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#
 .hero-person img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;object-position:center bottom}
 .hero-person img{position:relative;z-index:1}
 .hero-emerge-edge{position:absolute;z-index:3;left:50%;bottom:0;transform:translateX(-50%);width:min(88%,410px);height:30px;border-top:2px solid #9FB8D0;border-radius:50% 50% 0 0 / 52% 52% 0 0;background:#DCE8F4;box-shadow:0 -7px 16px rgba(30,67,101,.10);pointer-events:none}
-.intro-visual{grid-column:3/4;grid-row:2/4;min-height:230px;position:relative;overflow:hidden;background:#EAF2FB;border:1px solid #D4E0EC}
+.intro-visual{grid-column:3/4;grid-row:2/4;min-height:230px;position:relative;overflow:hidden;background:#EAF2FB;border:1px solid #D4E0EC;margin:0}
 .curiosity-photo{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;border:0;background:#EAF2FB}
 .visual-word,.visual-lines,.visual-caption{z-index:2}
 .visual-caption{background:rgba(234,242,251,.88);padding:5px 8px}
