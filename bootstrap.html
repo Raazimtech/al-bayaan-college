@@ -57,7 +57,8 @@
    const {data:ready,error}=await client.rpc("admin_bootstrap_available");
    if(error){state.textContent="Could not verify bootstrap status: "+error.message;state.className="notice error";return}
    if(!ready){state.textContent="Bootstrap is permanently closed. An administrator already exists or the one-time setup was consumed.";state.className="notice error";return}
-   state.textContent="Signed in as "+session.user.email+". The one-time bootstrap is available.";
+   const {data:profile}=await client.from("profiles").select("username").eq("id",session.user.id).maybeSingle();
+   state.textContent="Signed in as "+(profile?.username||"administrator")+". The one-time bootstrap is available.";
    state.className="notice success";
    form.classList.remove("hidden");
  }
