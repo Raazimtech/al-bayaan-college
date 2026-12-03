@@ -60,10 +60,27 @@ async function identify(){
  if(error)throw error;
  session=data.session;profile=null;
  if(session){
+  // getSession reads the locally cached session. Verify it with Auth before
+  // treating it as a live identity, so revoked sessions cannot leave the UI
+  // appearing signed in while protected Edge Functions reject every action.
+  const {data:verified,error:verifyError}=await sb.auth.getUser();
+  if(verifyError){
+   const invalidSession=[401,403].includes(Number(verifyError.status))||/session_not_found|session not found|invalid.*token|jwt expired/i.test(String(verifyError.code||"")+" "+String(verifyError.message||""));
+   if(!invalidSession)throw verifyError;
+   await sb.auth.signOut({scope:"local"});
+   session=null;profile=null;
+  }else if(!verified?.user||verified.user.id!==session.user.id){
+   await sb.auth.signOut({scope:"local"});
+   session=null;profile=null;
+  }else{
+   session={...session,user:verified.user};
+  }
+ }
+ if(session){
   const {data:p,error:profileError}=await sb.from("profiles").select("*").eq("id",session.user.id).maybeSingle();
   if(profileError)throw profileError;
   profile=p;
-  if(!profile||profile.account_status!=="approved"){await sb.auth.signOut();session=null;profile=null;}
+  if(!profile||profile.account_status!=="approved"){await sb.auth.signOut({scope:"local"});session=null;profile=null;}
  }
  const account=$("#accountLink"),studentLinks=[$("#studentDashboardLink"),$("#studentDashboardFooterLink")].filter(Boolean),logout=$("#logoutBtn");
  const isAdmin=profile?.role==="admin";
@@ -256,7 +273,29 @@ async function loadCourseContentWorkspace(courseId){
  $$(".content-material-view").forEach(b=>b.onclick=async()=>{const tab=window.open("about:blank","_blank");if(!tab)return alert("Please allow pop-ups to open course materials.");tab.opener=null;const {data,error}=await sb.storage.from("course-materials").createSignedUrl(b.dataset.path,600);if(error){tab.close();return alert(error.message)}tab.location.href=data.signedUrl});
  $$(".content-material-delete").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this course resource and its uploaded file, if any?"))return;const id=b.dataset.id,path=b.dataset.path;const {error}=await sb.from("course_materials").delete().eq("id",id);if(error)return alert(error.message);if(path){const removed=await sb.storage.from("course-materials").remove([path]);if(removed.error)alert("The resource record was deleted, but its stored file could not be removed: "+removed.error.message)}await loadCourseContentWorkspace(courseId)});
 }
-async function adminAction(action,extra={}){try{const {data:{session:s},error:sessionError}=await sb.auth.getSession();if(sessionError)throw sessionError;if(!s?.access_token)return {error:"Your session has expired. Sign in again."};const {data,error}=await sb.functions.invoke("admin-users",{body:{action,...extra},headers:{Authorization:"Bearer "+s.access_token}});if(error){const detail=data?.error||error.message||"Administrator request failed.";return {error:detail}}return data||{error:"The administrator service returned an empty response."}}catch(error){console.error("Administrator action failed",error);return {error:error?.message||"Administrator request failed. Please retry."}}}
+async function adminAction(action,extra={}){
+ try{
+  const {data:{session:s},error:sessionError}=await sb.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!s?.access_token)return {error:"Your session has expired. Sign in again."};
+  const {data,error}=await sb.functions.invoke("admin-users",{body:{action,...extra},headers:{Authorization:"Bearer "+s.access_token}});
+  if(error){
+   const detail=await edgeFunctionErrorMessage(error,"Administrator request failed.");
+   const status=Number(error?.context?.status||0);
+   if(status===401){
+    await sb.auth.signOut({scope:"local"});
+    session=null;profile=null;stopRealtimeSync();
+    location.replace("login.html");
+    return {error:"Your administrator session is no longer valid. Please sign in again."};
+   }
+   return {error:detail};
+  }
+  return data||{error:"The administrator service returned an empty response."};
+ }catch(error){
+  console.error("Administrator action failed",error);
+  return {error:error?.message||"Administrator request failed. Please retry."};
+ }
+}
 async function fillContentSelects(){const [{data:secs,error:sectionError},{data:lessons,error:lessonError}]=await Promise.all([sb.from("course_sections").select("id,title,course_id").order("display_order"),sb.from("lessons").select("id,title,section_id").order("display_order")]);if(sectionError)throw sectionError;if(lessonError)throw lessonError;const a=$("#lessonSection"),b=$("#materialLesson");if(a)a.innerHTML=(secs||[]).map(s=>'<option value="'+s.id+'">'+esc(s.title)+'</option>').join("");if(b)b.innerHTML=(lessons||[]).map(l=>'<option value="'+l.id+'">'+esc(l.title)+'</option>').join("")}
 function setMessage(id,text,type="notice"){const e=$("#"+id);if(e)e.innerHTML=msg(text,type)}
 function scrollAdminToTop(){if(params().page!=="admin")return;window.scrollTo(0,0);requestAnimationFrame(()=>{if(params().page==="admin")window.scrollTo(0,0)})}
