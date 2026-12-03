@@ -23,13 +23,13 @@ Deno.serve(async(req:Request)=>{
    const {data:payment,error:paymentError}=await admin.from("payment_requests").select("id,status,proof_file_path").eq("id",requestId).maybeSingle();
    if(paymentError)throw paymentError;
    if(!payment)return json({error:"Payment request not found."},404);
-   if(payment.status!=="approved")return json({error:"Only approved payment screenshots can be deleted."},409);
+   if(payment.status!=="approved"&&payment.status!=="rejected")return json({error:"Only approved or rejected payment screenshots can be deleted."},409);
    if(!payment.proof_file_path)return json({success:true,already_deleted:true});
    const {error:storageError}=await admin.storage.from("payment-proofs").remove([payment.proof_file_path]);
    if(storageError)throw storageError;
    const {data:updated,error:updateError}=await admin.from("payment_requests")
     .update({proof_file_path:null,proof_deleted_at:new Date().toISOString(),proof_deleted_by:authData.user.id})
-    .eq("id",requestId).eq("status","approved").eq("proof_file_path",payment.proof_file_path)
+    .eq("id",requestId).eq("status",payment.status).eq("proof_file_path",payment.proof_file_path)
     .select("id").maybeSingle();
    if(updateError)throw updateError;
    if(!updated)throw new Error("The screenshot was removed, but the payment record changed before cleanup completed. Contact support to reconcile the record.");
