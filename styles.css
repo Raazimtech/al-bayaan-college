@@ -362,3 +362,9 @@ body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#
 .course-content-material small{font-size:11px}
 .lesson-copy{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:600px){.course-content-material{align-items:flex-start;flex-direction:column}.course-content-material .actions{width:100%}}
+
+
+/* Student list pagination */
+.student-pagination{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:16px 0;color:var(--muted);font-size:13px}
+.student-pagination button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:480px){.student-pagination{justify-content:space-between}}
