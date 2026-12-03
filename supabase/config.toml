@@ -2,3 +2,6 @@ project_id = "xekjfcmgrvosbrmkdwhh"
 
 [functions.admin-users]
 verify_jwt = true
+
+[functions.username-auth]
+verify_jwt = false
