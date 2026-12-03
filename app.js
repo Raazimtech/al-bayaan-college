@@ -12,6 +12,18 @@ if(!document.querySelector('[aria-label="Contact Al-Bayaan admin on WhatsApp"]')
  whatsapp.innerHTML='<svg viewBox="0 0 32 32" width="29" height="29" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M16 4.1A11.5 11.5 0 0 0 6.1 21.5L4.5 27.3l6-1.6A11.5 11.5 0 1 0 16 4.1Z"/><path fill="currentColor" d="M22.1 18.8c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-2.6-1.6 9.7 9.7 0 0 1-1.8-2.2c-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.4.3-.6s0-.4 0-.6-.7-1.7-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.1-1.2 2.7 1.2 3.1 1.4 3.3c.2.2 2.3 3.5 5.6 4.9.8.3 1.4.5 1.9.6.8.2 1.5.2 2 .1.6-.1 1.8-.7 2.1-1.4.3-.7.3-1.3.2-1.4s-.3-.3-.6-.5Z"/></svg>';
  document.body.appendChild(whatsapp);
 }
+const footerBottom=document.querySelector(".footer-bottom");
+if(footerBottom&&!footerBottom.querySelector('[aria-label="Made by Raazim Tech"]')){
+ const credit=document.createElement("a");
+ credit.href="https://raazimtech.github.io/Raazim-tech/";
+ credit.target="_blank";credit.rel="noopener noreferrer";
+ credit.textContent="Made by Raazim Tech";
+ credit.setAttribute("aria-label","Made by Raazim Tech");
+ credit.style.cssText="display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.08);color:inherit;font-size:12px;font-weight:600;line-height:1.2;text-decoration:none;white-space:nowrap;transition:background .2s ease,border-color .2s ease;";
+ credit.addEventListener("mouseenter",()=>{credit.style.background="rgba(255,255,255,.16)";credit.style.borderColor="rgba(255,255,255,.38)"});
+ credit.addEventListener("mouseleave",()=>{credit.style.background="rgba(255,255,255,.08)";credit.style.borderColor="rgba(255,255,255,.2)"});
+ footerBottom.appendChild(credit);
+}
 const catalog=window.ALBAYAAN_CATALOG||{};
 let session=null, profile=null, courses=Array.isArray(catalog.courses)?catalog.courses:[], packages=Array.isArray(catalog.packages)?catalog.packages:[], methods=[], currentCourse=null, currentTab="overview", lang=(localStorage.getItem("albayaan-language")||"en");
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
