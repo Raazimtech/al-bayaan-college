@@ -374,3 +374,45 @@ body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#
 .payment-progress{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:44px}
 .btn[aria-busy="true"]{cursor:wait;opacity:.8}
 @keyframes albayaan-spin{to{transform:rotate(360deg)}}
+
+
+/* Admin workspace: fixed viewport with independent sidebar and content scrolling. */
+body.admin-workspace-active{height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+body.admin-workspace-active>.top{flex:0 0 auto}
+body.admin-workspace-active>#app{flex:1 1 auto;min-height:0;overflow:hidden}
+body.admin-workspace-active>.site-footer{display:none}
+body.admin-workspace-active .page:has(.admin-layout){height:100%;min-height:0;padding:18px 0 14px;overflow:hidden}
+body.admin-workspace-active .page:has(.admin-layout)>.shell{height:100%;width:100%;display:flex;flex-direction:column;min-height:0}
+body.admin-workspace-active .page:has(.admin-layout) .crumb{flex:0 0 auto;margin-bottom:7px}
+body.admin-workspace-active .page:has(.admin-layout) .page-title{flex:0 0 auto;font-size:clamp(25px,2.5vw,34px);margin:0 0 4px}
+body.admin-workspace-active .page:has(.admin-layout) .sub{flex:0 0 auto;margin:0 0 4px!important;font-size:13px}
+body.admin-workspace-active .admin-layout{flex:1 1 auto;min-height:0;overflow:hidden;grid-template-columns:238px minmax(0,1fr);align-items:stretch;gap:20px;margin-top:14px}
+body.admin-workspace-active .admin-sidebar{position:relative;top:auto;align-self:stretch;min-height:0;height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:18px 14px}
+body.admin-workspace-active .admin-main{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:2px 4px 24px 0}
+body.admin-workspace-active .admin-main-head{position:sticky;top:-2px;z-index:5;background:#fff;padding:8px 0 12px;margin:0 0 12px;border-bottom:1px solid var(--border)}
+body.admin-workspace-active .admin-nav{grid-template-columns:1fr}
+body.admin-workspace-active .admin-sidebar-foot{margin-top:18px}
+body.admin-workspace-active .course-content-inline{margin-top:24px;padding-top:22px;border-top:1px solid var(--border)}
+body.admin-workspace-active .course-content-inline>.panel{margin-top:14px}
+body.admin-workspace-active .course-content-inline .admin-course-section{margin-top:18px}
+@media(max-width:850px){
+ body.admin-workspace-active .page:has(.admin-layout){padding-top:12px}
+ body.admin-workspace-active .admin-layout{grid-template-columns:168px minmax(0,1fr);gap:12px}
+ body.admin-workspace-active .admin-sidebar{padding:12px 8px}
+ body.admin-workspace-active .admin-sidebar-top{padding:2px 4px 11px}
+ body.admin-workspace-active .admin-nav{grid-template-columns:1fr;gap:5px}
+ body.admin-workspace-active .admin-nav-btn{font-size:11px;min-height:42px;padding:8px 7px;overflow-wrap:anywhere}
+ body.admin-workspace-active .admin-sidebar-foot{display:none}
+ body.admin-workspace-active .admin-main{padding-right:0}
+}
+@media(max-width:480px){
+ body.admin-workspace-active .page:has(.admin-layout)>.shell{padding-left:10px;padding-right:10px}
+ body.admin-workspace-active .admin-layout{grid-template-columns:116px minmax(0,1fr);gap:9px}
+ body.admin-workspace-active .admin-sidebar{padding:9px 5px}
+ body.admin-workspace-active .admin-sidebar-top strong{font-size:13px}
+ body.admin-workspace-active .admin-sidebar-top .eyebrow{font-size:9px;letter-spacing:1px}
+ body.admin-workspace-active .admin-nav-btn{font-size:10px;min-height:43px;padding:7px 5px;line-height:1.25}
+ body.admin-workspace-active .admin-main-head h2{font-size:19px}
+ body.admin-workspace-active .admin-main-head .eyebrow{font-size:9px;letter-spacing:1px}
+ body.admin-workspace-active .admin-main-head p{font-size:11px}
+}
