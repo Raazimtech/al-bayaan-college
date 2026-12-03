@@ -354,3 +354,11 @@ body{font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#
  .navright .btn{width:32px;height:32px;min-width:32px}
  .navright #logoutBtn{height:32px;padding:0 6px}
 }
+
+/* Course Content admin workspace */
+.course-content-material{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid var(--border)}
+.course-content-material:last-child{border-bottom:0}
+.course-content-material>div:first-child{display:grid;gap:3px;min-width:0}
+.course-content-material small{font-size:11px}
+.lesson-copy{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){.course-content-material{align-items:flex-start;flex-direction:column}.course-content-material .actions{width:100%}}
