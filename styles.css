@@ -387,7 +387,7 @@ body.admin-workspace-active .page:has(.admin-layout) .crumb{flex:0 0 auto;margin
 body.admin-workspace-active .page:has(.admin-layout) .page-title{flex:0 0 auto;font-size:clamp(25px,2.5vw,34px);margin:0 0 4px}
 body.admin-workspace-active .page:has(.admin-layout) .sub{flex:0 0 auto;margin:0 0 4px!important;font-size:13px}
 body.admin-workspace-active .admin-layout{flex:1 1 auto;min-height:0;overflow:hidden;grid-template-columns:238px minmax(0,1fr);align-items:stretch;gap:20px;margin-top:14px}
-body.admin-workspace-active .admin-sidebar{position:relative;top:auto;align-self:stretch;min-height:0;height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:18px 14px}
+body.admin-workspace-active .admin-sidebar{position:sticky;top:0;align-self:stretch;min-height:0;height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:18px 14px}
 body.admin-workspace-active .admin-main{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:2px 4px 24px 0}
 body.admin-workspace-active .admin-main-head{position:sticky;top:-2px;z-index:5;background:#fff;padding:8px 0 12px;margin:0 0 12px;border-bottom:1px solid var(--border)}
 body.admin-workspace-active .admin-nav{grid-template-columns:1fr}
