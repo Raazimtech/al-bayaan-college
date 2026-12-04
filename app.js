@@ -133,12 +133,50 @@ async function dashboard(){
    const local=new Map(courses.map(c=>[c.id,c])),remote=new Map((dbCourses||[]).map(c=>[c.id,c]));
    grantedCourses=courseIds.map(id=>({...local.get(id),...remote.get(id)})).filter(c=>c.id&&c.slug);
   }
+  studentAnnouncementsCache=[];
+  studentAnnouncementReadIds=new Set();
+  try{
+   const [{data:announcements,error:announcementError},{data:reads,error:readError}]=await Promise.all([
+    sb.from("announcements").select("id,title,body,published_at,created_at").eq("is_published",true).order("published_at",{ascending:false}).limit(30),
+    sb.from("announcement_reads").select("announcement_id").eq("student_id",session.user.id)
+   ]);
+   if(announcementError)throw announcementError;
+   if(readError)throw readError;
+   studentAnnouncementsCache=announcements||[];
+   studentAnnouncementReadIds=new Set((reads||[]).map(item=>item.announcement_id));
+  }catch(notificationError){console.warn("Student announcements could not be loaded",notificationError)}
+  const unreadCount=studentAnnouncementsCache.filter(item=>!studentAnnouncementReadIds.has(item.id)).length;
   return shell("My learning","Welcome back, "+esc(profile?.full_name||profile?.username||"Student")+".",
-   '<div class="student-learning-summary"><div><span class="eyebrow">YOUR LEARNING LIBRARY</span><h2>Courses you own</h2><p class="muted">Your granted courses and their learning materials are collected here.</p></div><div class="student-course-count"><strong>'+courseIds.length+'</strong><span>Paid courses</span></div></div>'+
+   '<div class="student-learning-summary"><div><span class="eyebrow">YOUR LEARNING LIBRARY</span><h2>Courses you own</h2><p class="muted">Your granted courses and their learning materials are collected here.</p></div><div class="student-summary-actions"><div class="student-notification-wrap" id="studentNotifications"><button type="button" class="student-notification-bell" id="studentNotificationBell" aria-label="Open notifications" aria-expanded="false"><span aria-hidden="true">♧</span><span>Notifications</span><span class="student-notification-count" id="studentNotificationCount" '+(unreadCount?"":'hidden')+'>'+unreadCount+'</span></button><div class="student-notification-panel" id="studentNotificationPanel" hidden><div class="student-notification-panel-head"><strong>Notifications</strong><span>'+studentAnnouncementsCache.length+'</span></div><div id="studentNotificationPanelBody"></div></div></div><div class="student-course-count"><strong>'+courseIds.length+'</strong><span>Paid courses</span></div></div></div>'+
    (grantedCourses.length?'<div class="student-learning-grid">'+grantedCourses.map(c=>'<article class="student-course-card"><div class="student-course-card-top"><span class="eyebrow">'+esc(c.subject||"AL-BAYAAN COURSE")+'</span><span class="pill paid">Paid</span></div><h3>'+esc(c.title)+'</h3><p class="muted">'+esc(c.description||"Your course materials are ready.")+'</p><div class="student-course-meta"><span>'+esc(c.level||"Course")+'</span><span>'+Number(c.lesson_count||0)+' lessons</span></div><a class="btn" href="learning.html#learn/'+encodeURIComponent(c.slug)+'">Open course</a></article>').join("")+'</div>':'<div class="panel student-empty"><h3>Your courses will appear here</h3><p class="muted">There are no active course grants on your account yet. Once the college grants a course, it will appear here with a Paid label.</p></div>')
   );
  }catch(error){console.error("Student dashboard load failed",error);return shell("Student dashboard unavailable","Your sign-in is still active.",msg(error?.message||"Your granted courses could not be loaded. Please retry.","error")+'<a class="btn small" href="dashboard.html" style="margin-top:14px">Try again</a>')}
 }
+function bindStudentNotifications(){
+ const wrap=$("#studentNotifications"),bell=$("#studentNotificationBell"),panel=$("#studentNotificationPanel"),body=$("#studentNotificationPanelBody"),count=$("#studentNotificationCount");
+ if(!wrap||!bell||!panel||!body)return;
+ const unread=()=>studentAnnouncementsCache.filter(a=>!studentAnnouncementReadIds.has(a.id)).length;
+ const updateCount=()=>{const value=unread();if(count){count.textContent=String(value);count.hidden=value===0}bell.setAttribute("aria-label",value?value+" unread notifications":"Open notifications")};
+ const showList=()=>{
+  panel.querySelector(".student-notification-panel-head strong").textContent="Notifications";
+  body.innerHTML=studentAnnouncementsCache.length?'<div class="student-notification-list">'+studentAnnouncementsCache.map(a=>'<button type="button" class="student-announcement-open '+(studentAnnouncementReadIds.has(a.id)?"is-read":"is-unread")+'" data-id="'+a.id+'"><span class="student-announcement-dot" aria-hidden="true"></span><span><strong>'+esc(a.title)+'</strong><small>'+esc(new Date(a.published_at||a.created_at).toLocaleDateString())+'</small></span><span class="student-announcement-chevron" aria-hidden="true">›</span></button>').join("")+'</div>':'<div class="student-notification-empty">You’re all caught up. New college updates will appear here.</div>';
+  body.querySelectorAll(".student-announcement-open").forEach(button=>button.onclick=()=>openAnnouncement(button.dataset.id));
+ };
+ const openAnnouncement=async id=>{
+  const announcement=studentAnnouncementsCache.find(a=>a.id===id);if(!announcement)return;
+  body.innerHTML='<div class="student-notification-detail"><button type="button" class="student-notification-back">‹ All notifications</button><h3>'+esc(announcement.title)+'</h3><small>'+esc(new Date(announcement.published_at||announcement.created_at).toLocaleString())+'</small><p>'+esc(announcement.body).replace(/\n/g,"<br>")+'</p></div>';
+  const back=body.querySelector(".student-notification-back");if(back)back.onclick=showList;
+  if(!studentAnnouncementReadIds.has(id)){
+   const {error}=await sb.from("announcement_reads").insert({announcement_id:id,student_id:session.user.id});
+   if(error&&error.code!=="23505"){body.querySelector(".student-notification-detail")?.insertAdjacentHTML("beforeend",msg("This notification could not be marked as read. "+error.message,"error"))}
+   else{studentAnnouncementReadIds.add(id);updateCount()}
+  }
+ };
+ bell.onclick=()=>{panel.hidden=!panel.hidden;bell.setAttribute("aria-expanded",String(!panel.hidden));if(!panel.hidden)showList()};
+ document.addEventListener("click",event=>{if(!wrap.contains(event.target)){panel.hidden=true;bell.setAttribute("aria-expanded","false")}},{once:false});
+ updateCount();
+}
+
 async function learn(slug){
  if(!session){go("login");return ""}
  let course=courses.find(x=>x.slug===slug);
@@ -149,21 +187,17 @@ async function learn(slug){
  const {data:access,error:accessError}=await sb.from("course_entitlements").select("id").eq("student_id",session.user.id).eq("course_id",course.id).eq("status","active").or("expires_at.is.null,expires_at.gt."+new Date().toISOString()).limit(1);
  if(accessError)throw accessError;
  if(profile?.role!=="admin"&&!access?.length)return shell("Course access required","You do not currently have approved access to this course.",'<a class="btn" href="dashboard.html">Back to dashboard</a>');
- const [{data:sections,error:sectionError},{data:directMaterials,error:materialError}]=await Promise.all([
-  sb.from("course_sections").select("id,title,description,display_order,lessons!lessons_section_id_fkey(id,title,description,video_url,display_order,course_materials!course_materials_lesson_id_fkey(id,title,file_path,file_type,material_url))").eq("course_id",course.id).eq("is_published",true).eq("lessons.is_published",true).order("display_order"),
-  sb.from("course_materials").select("id,title,file_path,file_type,material_url").eq("course_id",course.id).is("lesson_id",null).order("display_order")
- ]);
- if(sectionError)throw sectionError;if(materialError)throw materialError;
- const direct=(directMaterials||[]).map(courseMaterialMarkup).join("");
- const sectionHtml=(sections||[]).map(s=>'<div class="panel" style="margin-top:14px"><h3>'+esc(s.title)+'</h3><p class="muted">'+esc(s.description||"")+'</p>'+
-  (s.lessons||[]).sort((a,b)=>a.display_order-b.display_order).map(l=>'<div class="lesson"><h4>'+esc(l.title)+'</h4><p class="muted lesson-copy">'+esc(l.description||"")+'</p>'+
-   (l.video_url?'<iframe class="video" src="'+esc(youtubeEmbed(l.video_url))+'" title="'+esc(l.title)+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>':"")+
-   (l.course_materials||[]).map(courseMaterialMarkup).join("")+'<button class="btn subtle small complete" data-id="'+l.id+'">Mark lesson complete</button></div>').join("")+'</div>').join("");
+ const {data:lessons,error:lessonError}=await sb.from("lessons")
+  .select("id,title,description,video_url,display_order,is_published,course_materials!course_materials_lesson_id_fkey(id,title,file_path,file_type,material_url)")
+  .eq("course_id",course.id).eq("is_published",true).order("display_order");
+ if(lessonError)throw lessonError;
+ const lessonHtml=(lessons||[]).map(lesson=>'<article class="student-lesson"><div class="student-lesson-heading"><span class="student-lesson-number">LESSON</span><h3>'+esc(lesson.title)+'</h3></div>'+(lesson.description?'<p class="muted lesson-copy">'+esc(lesson.description)+'</p>':"")+(lesson.video_url?'<iframe class="video" src="'+esc(youtubeEmbed(lesson.video_url))+'" title="'+esc(lesson.title)+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>':"")+
+  ((lesson.course_materials||[]).length?'<div class="student-lesson-materials">'+lesson.course_materials.map(courseMaterialMarkup).join("")+'</div>':'<p class="muted student-no-material">No attachment for this lesson.</p>')+'</article>').join("");
  return shell("Learning page",esc(course.title),
-  '<div class="course-hero"><div><span class="pill paid">Paid access</span><h2>'+esc(course.title)+'</h2><p class="muted">These videos, links and files are available because the college granted you this course.</p></div><a class="btn light" href="dashboard.html">Back to my courses</a></div>'+
-  (direct?'<section class="course-resources"><h3>Course materials</h3><div class="course-resource-grid">'+direct+'</div></section>':"")+
-  '<div id="learnContent" style="margin-top:20px">'+(sectionHtml||(!direct?'<div class="empty">The college has not published learning materials for this course yet.</div>':""))+'</div>');
+  '<div class="course-hero"><div><span class="pill paid">Paid access</span><h2>'+esc(course.title)+'</h2><p class="muted">Your course lessons and attached learning materials are available below.</p></div><a class="btn light" href="dashboard.html">Back to my courses</a></div>'+
+  '<div id="learnContent" class="student-lesson-list">'+(lessonHtml||'<div class="empty">The college has not published lessons for this course yet.</div>')+'</div>');
 }
+
 function youtubeEmbed(url){try{const u=new URL(url);let id=u.hostname.includes("youtu.be")?u.pathname.slice(1):u.searchParams.get("v");if(!id&&u.pathname.includes("/embed/"))id=u.pathname.split("/embed/")[1];return id?"https://www.youtube-nocookie.com/embed/"+encodeURIComponent(id):""}catch{return""}}
 async function resetPage(){return shell("Password assistance","For account security, password resets are handled by the college administrator.",'<div class="panel" style="max-width:480px;margin:auto"><p class="muted">Please contact the college administrator and provide your username. The administrator can issue a temporary password after verifying your identity.</p><a class="btn" href="login.html">Back to sign in</a></div>')}
 
