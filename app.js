@@ -25,7 +25,7 @@ if(footerBottom&&!footerBottom.querySelector('[aria-label="Made by Raazim Tech"]
  footerBottom.appendChild(credit);
 }
 const catalog=window.ALBAYAAN_CATALOG||{};
-let session=null, profile=null, studentCourseIds=new Set(), studentEntitlementsLoaded=true, courses=Array.isArray(catalog.courses)?catalog.courses:[], packages=Array.isArray(catalog.packages)?catalog.packages:[], methods=[], currentCourse=null, currentTab="overview", currentStudentPage=1,  realtimeChannel=null, realtimeIdentity=null, realtimeRefreshTimer=null, lastResumeSync=0, syncResumeHandlersInstalled=false, lang=(localStorage.getItem("albayaan-language")||"en");
+let session=null, profile=null, studentCourseIds=new Set(), studentEntitlementsLoaded=true, courses=Array.isArray(catalog.courses)?catalog.courses:[], packages=Array.isArray(catalog.packages)?catalog.packages:[], methods=[], currentCourse=null, currentTab="overview", currentStudentPage=1, currentAccountRequestPage=1, currentStudentSearch="", currentAccountRequestSearch="", activeCourseId=null, courseEditorRequest=0, studentAnnouncementsCache=[], studentAnnouncementReadIds=new Set(), realtimeChannel=null, realtimeIdentity=null, realtimeRefreshTimer=null, lastResumeSync=0, syncResumeHandlersInstalled=false, lang=(localStorage.getItem("albayaan-language")||"en");
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>"$"+Number(n||0).toFixed(2), date=s=>s?new Date(s).toLocaleDateString():"—";
 let activeStudentPanel=null,studentPanelRequest=0;
@@ -168,13 +168,50 @@ function youtubeEmbed(url){try{const u=new URL(url);let id=u.hostname.includes("
 async function resetPage(){return shell("Password assistance","For account security, password resets are handled by the college administrator.",'<div class="panel" style="max-width:480px;margin:auto"><p class="muted">Please contact the college administrator and provide your username. The administrator can issue a temporary password after verifying your identity.</p><a class="btn" href="login.html">Back to sign in</a></div>')}
 
 async function bootstrapPage(){if(!session){go("login");return}const {data:ready,error}=await sb.rpc("admin_bootstrap_available");if(error)return shell("Administrator setup","",msg("Bootstrap is currently unavailable: "+error.message,"error"));if(!ready)return shell("Administrator setup","The one-time bootstrap is closed. An administrator already exists or the bootstrap was used.",'<a class="btn" href="login.html">Return to sign in</a>');return shell("First administrator setup","Create the first and only administrator account. Sign in with the account you want to own the academy platform.",'<div class="panel" style="max-width:530px;margin:auto"><div class="notice">This is a one-time setup. After a successful activation, this code cannot be used again.</div><p class="muted">Signed in as <b>'+esc(profile?.username||"Administrator")+'</b></p><form id="bootstrapForm" class="stack"><div class="field"><label>Private one-time bootstrap code</label><input type="password" name="code" autocomplete="off" required minlength="30"></div><button class="btn">Activate first administrator</button><div id="bootstrapMsg"></div></form></div>')}
+function adminPageMeta(tab){
+ const pages={
+  overview:["Overview","Your college administration at a glance."],
+  "course-content":["Course Content","Create courses and manage each course’s lessons and learning links or PDFs."],
+  packages:["Packages","Manage packages and the courses included in each offer."],
+  students:["Students","Search and manage approved student accounts."],
+  "account-requests":["Account Requests","Review new student registrations before approving their accounts."],
+  payments:["Payments","Review submitted payments and manage payment decisions."],
+  announcements:["Announcements","Publish short updates students can open from their notification bell."],
+  website:["Website","Update the public college homepage in English and Somali."],
+  settings:["Settings","Manage payment account details and your administrator password."],
+  "activity-history":["Activity History","Review recorded administrator actions across the LMS."]
+ };
+ return pages[tab]||pages.overview;
+}
+function hasUnsavedCourseChanges(){
+ const panel=$("#courseEditorPanel"),create=$("#newCourseForm");
+ return !!((panel&&panel.querySelector('form[data-dirty="true"]'))||(create&&create.dataset.dirty==="true"));
+}
+function clearCourseEditor(){
+ activeCourseId=null;
+ courseEditorRequest++;
+ const panel=$("#courseEditorPanel");
+ if(panel){panel.hidden=true;panel.innerHTML="";}
+ $$(".open-course-content").forEach(b=>b.classList.remove("active"));
+}
 async function adminPage(){
  if(!session){go("login");return ""}
  if(profile?.role!=="admin")return shell("Admin dashboard","Administrator access is required.",msg("This account does not have administrator permissions.","error"));
- const sections=[["overview","Overview"],["payments","Payments"],["courses","Courses"],["students","Students"],["packages","Packages"],["website","Website"],["settings","Settings"]];
- const current=sections.find(([key])=>key===currentTab)?.[1]||"Overview";
- return '<section class="admin-page"><div class="admin-layout"><aside class="admin-sidebar"><div class="admin-sidebar-top"><span class="admin-workspace-mark" aria-hidden="true">AB</span><div><span class="admin-sidebar-kicker">AL-BAYAAN COLLEGE</span><strong>Administration</strong><small>College workspace</small></div></div><div class="admin-nav-caption">WORKSPACE</div><nav class="admin-nav" aria-label="Administrator sections">'+sections.map(([key,label])=>'<button type="button" class="admin-nav-btn '+(currentTab===key?"active":"")+'" data-tab="'+key+'" '+(currentTab===key?'aria-current="page"':"")+'><span>'+label+'</span></button>').join("")+'</nav><div class="admin-sidebar-foot"><span class="admin-role-mark">A</span><span><b>Administrator</b><small>Full access</small></span></div></aside><section class="admin-main"><header class="admin-main-head"><div><span class="admin-overline">COLLEGE OPERATIONS</span><h1 id="adminPageTitle">'+current+'</h1><p>Manage students, learning content and college operations.</p></div><a class="admin-site-link" href="index.html" target="_blank" rel="noopener noreferrer">View college site <span aria-hidden="true">↗</span></a></header><div id="adminArea"><div class="loader" role="status">Loading '+esc(current)+'…</div></div></section></div></section>';
+ const groups=[
+  {label:"",items:[["overview","Overview"]]},
+  {label:"Learning",items:[["course-content","Course Content"],["packages","Packages"]]},
+  {label:"Students",items:[["students","Students"],["account-requests","Account Requests"]]},
+  {label:"Finance",items:[["payments","Payments"]]},
+  {label:"Communication",items:[["announcements","Announcements"]]},
+  {label:"Website",items:[["website","Website"]]},
+  {label:"System",items:[["settings","Settings"],["activity-history","Activity History"]]}
+ ];
+ const meta=adminPageMeta(currentTab);
+ const nav=groups.map(group=>'<div class="admin-nav-group">'+(group.label?'<div class="admin-nav-caption">'+group.label+'</div>':"")+
+  group.items.map(([key,label])=>'<button type="button" class="admin-nav-btn '+(currentTab===key?"active":"")+'" data-tab="'+key+'" '+(currentTab===key?'aria-current="page"':"")+'><span>'+label+'</span></button>').join("")+'</div>').join("");
+ return '<section class="admin-page"><div class="admin-layout"><aside class="admin-sidebar"><div class="admin-sidebar-top"><span class="admin-workspace-mark" aria-hidden="true">AB</span><div><span class="admin-sidebar-kicker">AL-BAYAAN COLLEGE</span><strong>Administration</strong><small>College workspace</small></div></div><nav class="admin-nav" aria-label="Administrator sections">'+nav+'</nav><div class="admin-sidebar-foot"><span class="admin-role-mark">A</span><span><b>Administrator</b><small>Full access</small></span></div></aside><section class="admin-main"><header class="admin-main-head"><div><h1 id="adminPageTitle">'+meta[0]+'</h1><p id="adminPageDescription">'+meta[1]+'</p></div><a class="admin-site-link" href="index.html" target="_blank" rel="noopener noreferrer">View college site <span aria-hidden="true">↗</span></a></header><div id="adminArea"><div class="loader" role="status">Loading '+esc(meta[0])+'…</div></div></section></div></section>';
 }
+
 async function loadAdmin(){const area=$("#adminArea");if(!area)return;area.innerHTML='<div class="loader" role="status">Loading '+esc(currentTab)+'…</div>';try{if(currentTab==="overview"){
  const [{count:courseCount,error:courseError},{count:studentCount,error:studentError},{count:pendingPaymentCount,error:paymentError},{count:activeEntitlementCount,error:entitlementError}]=await Promise.all([
   sb.from("courses").select("id",{count:"exact",head:true}).eq("is_published",true),
@@ -227,46 +264,228 @@ async function uploadCourseMaterialFile(courseId,file,lessonId){
  const mime=courseMaterialMime(file),safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-120),folder=lessonId||"course",path=courseId+"/"+folder+"/"+crypto.randomUUID()+"-"+safeName;
  const {error}=await sb.storage.from("course-materials").upload(path,file,{contentType:mime,upsert:false});if(error)throw error;return {path,mime};
 }
-async function renderCoursesAdmin(area){
- const {data:dbCourses,error}=await sb.from("courses").select("*").order("display_order");if(error)throw error;
- area.innerHTML='<div class="panel"><div class="admin-card-heading"><div><span class="eyebrow">COURSE SETUP</span><h3>Create a course</h3><p class="muted">Add the course details here. After creating a course, open it to edit its details and add levels, lessons, videos and files.</p></div></div><form id="courseCreateForm" class="stack"><input type="hidden" name="lesson_count" value="0"><input type="hidden" name="display_order" value="'+dbCourses.length+'"><div class="two"><div class="field"><label>Course title</label><input name="title" required maxlength="120"></div><div class="field"><label>URL slug</label><input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="course-name"></div><div class="field"><label>Subject</label><input name="subject" required></div><div class="field"><label>Category</label><input name="category" required></div><div class="field"><label>Level</label><select name="level" required><option value="Beginner">Beginner</option><option value="Intermediate">Intermediate</option><option value="Advanced">Advanced</option></select><small class="muted">School, Secondary and University belong in the Category field.</small></div><div class="field"><label>Price (USD)</label><input name="price" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Duration</label><input name="duration_value" type="number" min="1" required></div><div class="field"><label>Duration unit</label><select name="duration_unit"><option value="weeks">Weeks</option><option value="months">Months</option></select></div></div><div class="field"><label>Course description</label><textarea name="description" rows="3" required></textarea></div><button class="btn" type="submit">Create course</button><div id="courseCreateMsg" aria-live="polite"></div></form></div><div id="courseEditorPanel" class="course-editor-panel" hidden></div><section class="admin-course-section"><div class="admin-card-heading"><div><span class="eyebrow">COURSE CATALOGUE</span><h3>Current courses</h3><p class="muted">Select a course to edit its details and manage its lessons and learning materials.</p></div></div>'+((dbCourses||[]).length?'<div class="admin-course-grid">'+dbCourses.map(c=>'<article class="admin-course-card"><div class="admin-course-title-row"><div><h4>'+esc(c.title)+'</h4><p class="muted">'+esc(c.subject||"Course")+' · '+esc(c.level||"")+' · '+money(c.price)+'</p></div><span class="pill '+(c.is_published?"active":"revoked")+'">'+(c.is_published?"Published":"Hidden")+'</span></div><p class="muted">'+esc(c.description||"")+'</p><div class="actions"><button type="button" class="btn small edit-course" data-id="'+c.id+'">Manage course</button><button type="button" class="btn light small toggle-course" data-id="'+c.id+'" data-state="'+(c.is_published?"hide":"publish")+'">'+(c.is_published?"Unpublish":"Publish")+'</button></div></article>').join(""):'<div class="empty">No courses have been created yet.</div>')+'<p class="muted" style="margin-top:14px">Courses with student access or payment records should be unpublished rather than deleted.</p></section>';
+async function renderCourseContentAdmin(area){
+ const {data:dbCourses,error}=await sb.from("courses").select("*").order("display_order");
+ if(error)throw error;
+ if(activeCourseId&&!dbCourses.some(c=>c.id===activeCourseId))activeCourseId=null;
+ area.innerHTML='<div class="course-content-toolbar"><div><h2>Manage your courses</h2><p class="muted">Create a course or open one to edit its details and lessons.</p></div><button type="button" class="btn" id="toggleNewCourse">+ Add course</button></div>'+
+ '<form id="newCourseForm" class="panel course-create-panel" hidden><div class="admin-card-heading"><div><h3>Create a course</h3><p class="muted">Add the course details. Lessons can be added after the course is created.</p></div><button type="button" class="btn light small" id="cancelNewCourse">Close</button></div><input type="hidden" name="lesson_count" value="0"><input type="hidden" name="display_order" value="'+dbCourses.length+'"><div class="two"><div class="field"><label>Course title</label><input name="title" required maxlength="120"></div><div class="field"><label>URL slug</label><input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="course-name"></div><div class="field"><label>Subject</label><input name="subject" required></div><div class="field"><label>Category</label><input name="category" required></div><div class="field"><label>Level</label><select name="level" required><option value="Beginner">Beginner</option><option value="Intermediate">Intermediate</option><option value="Advanced">Advanced</option></select><small class="muted">School, Secondary and University belong in the Category field.</small></div><div class="field"><label>Price (USD)</label><input name="price" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Duration</label><input name="duration_value" type="number" min="1" required></div><div class="field"><label>Duration unit</label><select name="duration_unit"><option value="weeks">Weeks</option><option value="months">Months</option></select></div></div><div class="field"><label>Course description</label><textarea name="description" rows="3" required></textarea></div><button class="btn" type="submit">Create course</button><div id="courseCreateMsg" aria-live="polite"></div></form>'+
+ '<section class="admin-course-section course-catalogue-section"><div class="admin-card-heading"><div><h3>Courses</h3><p class="muted">'+dbCourses.length+' courses in the catalogue</p></div></div>'+
+ (dbCourses.length?'<div class="admin-course-grid">'+dbCourses.map(c=>'<article class="admin-course-card '+(activeCourseId===c.id?"is-selected":"")+'"><div class="admin-course-title-row"><div><h4>'+esc(c.title)+'</h4><p class="muted">'+esc(c.subject||"Course")+' · '+esc(c.level||"")+' · '+money(c.price)+'</p></div><span class="pill '+(c.is_published?"active":"revoked")+'">'+(c.is_published?"Published":"Hidden")+'</span></div><p class="muted">'+esc(c.description||"")+'</p><div class="actions"><button type="button" class="btn small open-course-content '+(activeCourseId===c.id?"active":"")+'" data-id="'+c.id+'">'+(activeCourseId===c.id?"Close course":"Open course")+'</button><button type="button" class="btn light small toggle-course-publish" data-id="'+c.id+'" data-state="'+(c.is_published?"hide":"publish")+'">'+(c.is_published?"Unpublish":"Publish")+'</button></div></article>').join("")+'</div>':'<div class="empty">No courses have been created yet. Use Add course to create the first one.</div>')+
+ '<p class="muted" style="margin-top:14px">Courses with payment records or student access should be unpublished rather than deleted.</p></section>'+
+ '<div id="courseEditorPanel" class="course-editor-panel" '+(activeCourseId?"":"hidden")+'></div>';
+ const createToggle=$("#toggleNewCourse"),createForm=$("#newCourseForm");
+ if(createToggle&&createForm)createToggle.onclick=()=>{createForm.hidden=!createForm.hidden;if(!createForm.hidden)createForm.scrollIntoView({behavior:"smooth",block:"start"})};
+ if($("#cancelNewCourse"))$("#cancelNewCourse").onclick=()=>{if(createForm.dataset.dirty==="true"&&!confirm("Discard the unsaved course details?"))return;createForm.reset();createForm.dataset.dirty="false";createForm.hidden=true};
+ if(createForm)createForm.addEventListener("input",()=>{createForm.dataset.dirty="true"});
+ if(createForm)createForm.onsubmit=async event=>{
+  event.preventDefault();
+  const form=event.currentTarget,f=new FormData(form),button=form.querySelector('button[type="submit"]');
+  const payload={title:String(f.get("title")||"").trim(),slug:String(f.get("slug")||"").trim().toLowerCase(),subject:String(f.get("subject")||"").trim(),category:String(f.get("category")||"").trim(),level:String(f.get("level")||"Beginner"),price:Number(f.get("price")),duration_value:Number(f.get("duration_value")),duration_unit:String(f.get("duration_unit")||"weeks"),lesson_count:0,display_order:Number(f.get("display_order")||0),description:String(f.get("description")||"").trim(),is_published:true};
+  if(!payload.title||!payload.slug||!payload.subject||!payload.category||!Number.isFinite(payload.price)||payload.price<=0||!Number.isFinite(payload.duration_value)||payload.duration_value<1){setMessage("courseCreateMsg","Check the course title, slug, subject, category, price and duration.","error");return}
+  button.disabled=true;
+  try{
+   const {data:created,error:createError}=await sb.from("courses").insert(payload).select("id").single();
+   if(createError)throw createError;
+   await logAdminActivity("course_created","course",created.id,{title:payload.title});
+   activeCourseId=created.id;
+   await refreshPublicCourses();
+   await renderCourseContentAdmin(area);
+   await openCourseEditor(created.id,true);
+  }catch(error){setMessage("courseCreateMsg",error?.message||"Course creation failed.","error");button.disabled=false}
+ };
+ $$(".open-course-content").forEach(button=>button.onclick=()=>openCourseEditor(button.dataset.id));
+ $$(".toggle-course-publish").forEach(button=>button.onclick=async()=>{
+  const publish=button.dataset.state==="publish";
+  if(!confirm((publish?"Publish":"Unpublish")+" this course?"))return;
+  button.disabled=true;
+  try{
+   const {error}=await sb.from("courses").update({is_published:publish,updated_at:new Date().toISOString()}).eq("id",button.dataset.id);
+   if(error)throw error;
+   await logAdminActivity(publish?"course_published":"course_unpublished","course",button.dataset.id,{});
+   await refreshPublicCourses();await renderCourseContentAdmin(area);
+   if(activeCourseId)await openCourseEditor(activeCourseId,true);
+  }catch(error){alert(error?.message||"The course status could not be updated.");button.disabled=false}
+ });
+ if(activeCourseId)await openCourseEditor(activeCourseId,true);
 }
-async function openCourseEditor(courseId){
- const panel=$("#courseEditorPanel");if(!panel)return;panel.hidden=false;panel.innerHTML='<div class="panel"><div class="loader" role="status">Loading course details…</div></div>';panel.scrollIntoView({behavior:"smooth",block:"start"});
- const {data:course,error}=await sb.from("courses").select("*").eq("id",courseId).single();if(error){panel.innerHTML='<div class="panel">'+msg(error.message||"The course could not be loaded.","error")+'</div>';return}
+async function openCourseEditor(courseId,restore=false){
+ const panel=$("#courseEditorPanel");if(!panel)return;
+ if(panel.hidden===false&&activeCourseId===courseId&&!restore){
+  if(hasUnsavedCourseChanges()&&!confirm("This course has unsaved changes. Discard them and close the editor?"))return;
+  clearCourseEditor();return;
+ }
+ if(panel.hidden===false&&activeCourseId!==courseId&&hasUnsavedCourseChanges()){
+  if(!confirm("This course has unsaved changes. Discard them and open the other course?"))return;
+ }
+ activeCourseId=courseId;
+ const request=++courseEditorRequest;
+ panel.hidden=false;
+ panel.innerHTML='<div class="panel"><div class="loader" role="status">Loading course details…</div></div>';
+ $$(".open-course-content").forEach(b=>{const selected=b.dataset.id===courseId;b.classList.toggle("active",selected);b.textContent=selected?"Close course":"Open course";});
+ panel.scrollIntoView({behavior:"smooth",block:"start"});
+ const {data:course,error}=await sb.from("courses").select("*").eq("id",courseId).single();
+ if(request!==courseEditorRequest||activeCourseId!==courseId)return;
+ if(error){panel.innerHTML='<div class="panel">'+msg(error.message||"The course could not be loaded.","error")+'</div>';return}
  const levels=["Beginner","Intermediate","Advanced"];if(course.level&&!levels.includes(course.level))levels.push(course.level);
- panel.innerHTML='<div class="panel course-editor-card"><div class="admin-card-heading"><div><span class="eyebrow">COURSE DETAILS</span><h3>Edit '+esc(course.title)+'</h3><p class="muted">Update the course details and manage this course’s levels, lessons and resources below.</p></div><button type="button" class="btn light small" id="closeCourseEditor">Close</button></div><form id="courseEditForm" class="stack"><div class="two"><div class="field"><label>Course title</label><input name="title" required maxlength="120" value="'+esc(course.title)+'"></div><div class="field"><label>URL slug</label><input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value="'+esc(course.slug)+'"></div><div class="field"><label>Subject</label><input name="subject" required value="'+esc(course.subject||"")+'"></div><div class="field"><label>Category</label><input name="category" required value="'+esc(course.category||"")+'"></div><div class="field"><label>Level</label><select name="level" required>'+levels.map(v=>'<option value="'+esc(v)+'" '+(course.level===v?"selected":"")+'>'+esc(v)+'</option>').join("")+'</select></div><div class="field"><label>Price (USD)</label><input name="price" type="number" min="0.01" step="0.01" required value="'+esc(course.price)+'"></div><div class="field"><label>Duration</label><input name="duration_value" type="number" min="1" required value="'+esc(course.duration_value)+'"></div><div class="field"><label>Duration unit</label><select name="duration_unit"><option value="weeks" '+(course.duration_unit==="weeks"?"selected":"")+'>Weeks</option><option value="months" '+(course.duration_unit==="months"?"selected":"")+'>Months</option></select></div></div><div class="field"><label>Course description</label><textarea name="description" rows="4" required>'+esc(course.description||"")+'</textarea></div><div class="actions"><button class="btn" type="submit">Save course details</button><button class="btn light" type="button" id="cancelCourseEditor">Cancel</button></div><div id="courseEditorMessage" aria-live="polite"></div></form><div id="courseContentWorkspace" class="course-content-inline"><div class="loader" role="status">Loading course levels and lessons…</div></div></div>';
- const close=()=>{panel.hidden=true;panel.innerHTML=""};$("#closeCourseEditor").onclick=close;$("#cancelCourseEditor").onclick=close;
- $("#courseEditForm").onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]'),f=new FormData(form),payload={title:String(f.get("title")).trim(),slug:String(f.get("slug")).trim().toLowerCase(),subject:String(f.get("subject")).trim(),category:String(f.get("category")).trim(),level:String(f.get("level")),price:Number(f.get("price")),duration_value:Number(f.get("duration_value")),duration_unit:String(f.get("duration_unit")),description:String(f.get("description")).trim(),updated_at:new Date().toISOString()};if(!payload.title||!payload.slug||!Number.isFinite(payload.price)||payload.price<=0||!Number.isFinite(payload.duration_value)||payload.duration_value<1)return setMessage("courseEditorMessage","Check the course title, slug, price and duration.","error");button.disabled=true;try{const {error}=await sb.from("courses").update(payload).eq("id",courseId);if(error)throw error;await refreshPublicCourses();await loadAdmin();await openCourseEditor(courseId);const a=$("#adminArea");if(a)a.insertAdjacentHTML("afterbegin",msg("Course details saved successfully.","success"))}catch(error){setMessage("courseEditorMessage",error?.message||"The course could not be saved.","error");button.disabled=false}};
+ panel.innerHTML='<div class="panel course-editor-card"><div class="admin-card-heading"><div><span class="course-editor-kicker">COURSE DETAILS</span><h3 id="courseEditorHeading">'+esc(course.title)+'</h3><p class="muted">Update the course information and manage its lessons below.</p></div><button type="button" class="btn light small" id="closeCourseEditor">Close course</button></div>'+
+ '<form id="courseEditForm" class="stack" data-dirty="false"><div class="two"><div class="field"><label>Course title</label><input name="title" required maxlength="120" value="'+esc(course.title)+'"></div><div class="field"><label>URL slug</label><input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value="'+esc(course.slug)+'"></div><div class="field"><label>Subject</label><input name="subject" required value="'+esc(course.subject||"")+'"></div><div class="field"><label>Category</label><input name="category" required value="'+esc(course.category||"")+'"></div><div class="field"><label>Level</label><select name="level" required>'+levels.map(v=>'<option value="'+esc(v)+'" '+(course.level===v?"selected":"")+'>'+esc(v)+'</option>').join("")+'</select></div><div class="field"><label>Price (USD)</label><input name="price" type="number" min="0.01" step="0.01" required value="'+esc(course.price)+'"></div><div class="field"><label>Duration</label><input name="duration_value" type="number" min="1" required value="'+esc(course.duration_value)+'"></div><div class="field"><label>Duration unit</label><select name="duration_unit"><option value="weeks" '+(course.duration_unit==="weeks"?"selected":"")+'>Weeks</option><option value="months" '+(course.duration_unit==="months"?"selected":"")+'>Months</option></select></div></div><div class="field"><label>Course description</label><textarea name="description" rows="3" required>'+esc(course.description||"")+'</textarea></div><div class="actions"><button class="btn" type="submit">Save course details</button></div><div id="courseEditorMessage" aria-live="polite"></div></form>'+
+ '<div id="courseContentWorkspace" class="course-content-inline"><div class="loader" role="status">Loading lessons…</div></div></div>';
+ panel.addEventListener("input",event=>{const form=event.target.closest("form");if(form)form.dataset.dirty="true"});
+ const close=()=>{if(hasUnsavedCourseChanges()&&!confirm("Discard unsaved course or lesson changes?"))return;clearCourseEditor()};
+ $("#closeCourseEditor").onclick=close;
+ $("#courseEditForm").onsubmit=async event=>{
+  event.preventDefault();const form=event.currentTarget,f=new FormData(form),button=form.querySelector('button[type="submit"]');
+  const payload={title:String(f.get("title")||"").trim(),slug:String(f.get("slug")||"").trim().toLowerCase(),subject:String(f.get("subject")||"").trim(),category:String(f.get("category")||"").trim(),level:String(f.get("level")||""),price:Number(f.get("price")),duration_value:Number(f.get("duration_value")),duration_unit:String(f.get("duration_unit")||"weeks"),description:String(f.get("description")||"").trim(),updated_at:new Date().toISOString()};
+  if(!payload.title||!payload.slug||!payload.subject||!payload.category||!Number.isFinite(payload.price)||payload.price<=0||!Number.isFinite(payload.duration_value)||payload.duration_value<1){setMessage("courseEditorMessage","Check the course title, slug, subject, category, price and duration.","error");return}
+  button.disabled=true;
+  try{
+   const {error}=await sb.from("courses").update(payload).eq("id",courseId);
+   if(error)throw error;
+   form.dataset.dirty="false";
+   await logAdminActivity("course_updated","course",courseId,{title:payload.title});
+   await refreshPublicCourses();
+   const heading=$("#courseEditorHeading");if(heading)heading.textContent=payload.title;
+   await loadCourseContentWorkspace(courseId);
+   setMessage("courseEditorMessage","Course details saved.","success");
+  }catch(error){setMessage("courseEditorMessage",error?.message||"The course could not be saved.","error");button.disabled=false}
+ };
  await loadCourseContentWorkspace(courseId);
 }
 async function loadCourseContentWorkspace(courseId){
- const workspace=$("#courseContentWorkspace");if(!workspace)return;workspace.innerHTML='<div class="loader" role="status">Loading levels, lessons and materials…</div>';
- const [{data:course,error:courseError},{data:sections,error:sectionError},{data:lessons,error:lessonError},{data:materials,error:materialError}]=await Promise.all([sb.from("courses").select("title").eq("id",courseId).single(),sb.from("course_sections").select("*").eq("course_id",courseId).order("display_order"),sb.from("lessons").select("*").eq("course_id",courseId).order("display_order"),sb.from("course_materials").select("*").eq("course_id",courseId).order("display_order")]);
- if(courseError||sectionError||lessonError||materialError){workspace.innerHTML=msg((courseError||sectionError||lessonError||materialError).message,"error");return}
- const bySection=new Map();(lessons||[]).forEach(l=>{const list=bySection.get(l.section_id)||[];list.push(l);bySection.set(l.section_id,list)});
- const resources=(materials||[]).map(m=>'<div class="course-content-material"><form class="content-resource-edit stack" data-id="'+m.id+'"><div class="two"><div class="field"><label>Resource title</label><input name="title" required maxlength="160" value="'+esc(m.title)+'"></div><div class="field"><label>External URL</label><input name="material_url" type="url" value="'+esc(m.material_url||"")+'" placeholder="https://..."></div></div><div class="actions"><button class="btn light small" type="submit">Save resource</button><span class="muted">'+(m.lesson_id?'Lesson resource':'General course resource')+'</span></div><div class="resource-save-message" aria-live="polite"></div></form><div class="actions">'+(m.material_url?'<a class="btn light small" href="'+esc(safeCourseUrl(m.material_url))+'" target="_blank" rel="noopener noreferrer">Open link</a>':"")+(m.file_path?'<button type="button" class="btn light small content-material-view" data-path="'+esc(m.file_path)+'">View file</button>':"")+'<button type="button" class="btn danger small content-material-delete" data-id="'+m.id+'" data-path="'+esc(m.file_path||"")+'">Delete</button></div></div>').join("");
- workspace.innerHTML='<div class="panel"><div class="admin-card-heading"><div><span class="eyebrow">COURSE STRUCTURE</span><h3>'+esc(course.title)+'</h3><p class="muted">Organize this course into levels, then add lessons and resources.</p></div></div><form id="contentSectionForm" class="stack"><div class="two"><div class="field"><label>New level title</label><input name="title" required maxlength="160"></div><div class="field"><label>Level description (optional)</label><input name="description" maxlength="500"></div></div><button class="btn" type="submit">Add level</button><div id="contentSectionMessage"></div></form></div>'+
- '<div class="panel" style="margin-top:16px"><h3>Add a lesson</h3><p class="muted">Add a lesson to one of this course’s levels. A video and written content are optional.</p><form id="contentLessonForm" class="stack"><div class="two"><div class="field"><label>Level</label><select name="section_id" required>'+(sections||[]).map(sec=>'<option value="'+sec.id+'">'+esc(sec.title)+'</option>').join("")+'</select></div><div class="field"><label>Lesson title</label><input name="title" required maxlength="160" placeholder="Lesson title"></div></div><div class="field"><label>YouTube video URL (optional)</label><input name="video_url" type="url" placeholder="https://youtube.com/watch?v=..."></div><div class="field"><label>Written lesson content (optional)</label><textarea name="description" rows="3" placeholder="Add lesson notes or an explanation"></textarea></div><button class="btn" type="submit" '+((sections||[]).length?"":"disabled")+'>Add lesson</button><div id="contentLessonMessage" aria-live="polite"></div></form>'+((sections||[]).length?"":'<p class="muted">Create a level first to add lessons.</p>')+'</div>'+
- '<div class="panel" style="margin-top:16px"><h3>Add a resource</h3><p class="muted">This resource will automatically belong to '+esc(course.title)+'. Add a name and a link, or upload a file.</p><form id="contentMaterialForm" class="stack"><div class="field"><label>Resource name</label><input name="title" required maxlength="160" placeholder="Resource name"></div><div class="field"><label>Resource URL</label><input name="material_url" type="url" placeholder="https://..."></div><div class="field"><label>Upload file (optional)</label><input name="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.odp,.ods,.rtf,.txt,.csv,.jpg,.jpeg,.png,.webp,.mp3,.wav,.ogg,.mp4,.webm,.mov"></div><button class="btn" type="submit">Add resource</button><div id="contentMaterialMessage"></div></form></div>'+
- '<section class="admin-course-section"><div class="admin-card-heading"><div><span class="eyebrow">EXISTING CONTENT</span><h3>Levels and lessons</h3></div></div>'+
- ((sections||[]).length?sections.map(sec=>'<article class="panel" style="margin-top:12px"><form class="content-section-edit stack" data-id="'+sec.id+'"><div class="two"><div class="field"><label>Level title</label><input name="title" required value="'+esc(sec.title)+'"></div><div class="field"><label>Level description</label><input name="description" value="'+esc(sec.description||"")+'"></div><div class="field"><label>Display order</label><input name="display_order" type="number" min="0" value="'+esc(sec.display_order||0)+'"></div></div><div class="actions"><button class="btn light small" type="submit">Save level</button><button class="btn light small toggle-section-publish" type="button" data-id="'+sec.id+'" data-state="'+(sec.is_published?"hide":"publish")+'">'+(sec.is_published?"Unpublish level":"Publish level")+'</button><button class="btn danger small delete-section" type="button" data-id="'+sec.id+'">Delete empty level</button><span class="pill '+(sec.is_published?"active":"revoked")+'">'+(sec.is_published?"Published":"Hidden")+'</span></div><div class="section-save-message" aria-live="polite"></div></form>'+
- ((bySection.get(sec.id)||[]).length?bySection.get(sec.id).map(l=>'<div class="lesson"><form class="content-lesson-edit stack" data-id="'+l.id+'"><div class="two"><div class="field"><label>Lesson title</label><input name="title" required value="'+esc(l.title)+'"></div><div class="field"><label>YouTube video URL</label><input name="video_url" type="url" value="'+esc(l.video_url||"")+'" placeholder="https://youtube.com/watch?v=..."></div><div class="field"><label>Display order</label><input name="display_order" type="number" min="0" value="'+esc(l.display_order||0)+'"></div></div><div class="field"><label>Written lesson content</label><textarea name="description" rows="4" placeholder="Write the lesson content here">'+esc(l.description||"")+'</textarea></div><div class="actions"><button class="btn light small" type="submit">Save lesson</button><button class="btn light small toggle-lesson-publish" type="button" data-id="'+l.id+'" data-state="'+(l.is_published?"hide":"publish")+'">'+(l.is_published?"Unpublish lesson":"Publish lesson")+'</button><button class="btn danger small delete-lesson" type="button" data-id="'+l.id+'">Delete lesson</button><span class="pill '+(l.is_published?"active":"revoked")+'">'+(l.is_published?"Published":"Hidden")+'</span></div><div class="lesson-save-message" aria-live="polite"></div></form></div>').join(""):'<div class="empty" style="margin-top:12px">No lessons in this level yet.</div>')+'</article>').join(""):'<div class="empty">No levels have been created for this course yet.</div>')+
- '</section><section class="admin-course-section"><div class="admin-card-heading"><div><span class="eyebrow">FILES AND LINKS</span><h3>Course resources</h3></div></div>'+((materials||[]).length?resources:'<div class="empty">No PDFs, files or external resources have been added yet.</div>')+'</section>';
- const contentSectionForm=$("#contentSectionForm");if(contentSectionForm)contentSectionForm.onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget),button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;try{const {error}=await sb.from("course_sections").insert({course_id:courseId,title:String(f.get("title")).trim(),description:String(f.get("description")||"").trim()||null,display_order:sections.length,is_published:true});if(error)throw error;await loadCourseContentWorkspace(courseId)}catch(error){setMessage("contentSectionMessage",error.message||"Could not add level.","error");button.disabled=false}};
- const contentLessonForm=$("#contentLessonForm");if(contentLessonForm)contentLessonForm.onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form),button=form.querySelector('button[type="submit"]'),video=String(f.get("video_url")||"").trim();if(video&&(!isYouTubeCourseUrl(video)||!video.startsWith("https://")))return setMessage("contentLessonMessage","Enter a valid YouTube URL or leave the field empty.","error");button.disabled=true;try{const {error}=await sb.from("lessons").insert({course_id:courseId,section_id:f.get("section_id"),title:String(f.get("title")).trim(),description:String(f.get("description")||"").trim()||null,video_provider:video?"youtube":null,video_url:video||null,display_order:lessons.length,is_published:true});if(error)throw error;const {count,error:countError}=await sb.from("lessons").select("id",{count:"exact",head:true}).eq("course_id",courseId);if(countError)throw countError;const update=await sb.from("courses").update({lesson_count:count||0,updated_at:new Date().toISOString()}).eq("id",courseId);if(update.error)throw update.error;await refreshPublicCourses();await loadCourseContentWorkspace(courseId)}catch(error){setMessage("contentLessonMessage",error.message||"Could not add lesson.","error");button.disabled=false}};
- const contentMaterialForm=$("#contentMaterialForm");if(contentMaterialForm)contentMaterialForm.onsubmit=async e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form),button=form.querySelector('button[type="submit"]'),lessonId=null,rawUrl=String(f.get("material_url")||"").trim(),url=rawUrl?safeCourseUrl(rawUrl):null,file=f.get("file");if(rawUrl&&!url)return setMessage("contentMaterialMessage","Enter a valid HTTP or HTTPS URL.","error");if(!url&&(!file||!file.size))return setMessage("contentMaterialMessage","Add a URL, upload a file, or provide both.","error");button.disabled=true;let uploaded=null;try{let path=null,type=null;if(file&&file.size){uploaded=await uploadCourseMaterialFile(courseId,file,lessonId);path=uploaded.path;type=uploaded.mime}const {error}=await sb.from("course_materials").insert({course_id:courseId,lesson_id:lessonId,title:String(f.get("title")||"").trim(),material_url:url,file_path:path,file_type:type||"text/uri-list"});if(error)throw error;await loadCourseContentWorkspace(courseId)}catch(error){if(uploaded)await sb.storage.from("course-materials").remove([uploaded.path]);setMessage("contentMaterialMessage",error.message||"The resource could not be saved.","error");button.disabled=false}};
- $$(".content-section-edit").forEach(form=>form.onsubmit=async e=>{e.preventDefault();const f=new FormData(form),{error}=await sb.from("course_sections").update({title:String(f.get("title")).trim(),description:String(f.get("description")||"").trim()||null,display_order:Number(f.get("display_order")||0),updated_at:new Date().toISOString()}).eq("id",form.dataset.id);const target=form.querySelector(".section-save-message");if(target)target.innerHTML=msg(error?.message||"Level saved.",error?"error":"success")});
- $$(".content-lesson-edit").forEach(form=>form.onsubmit=async e=>{e.preventDefault();const f=new FormData(form),video=String(f.get("video_url")||"").trim();if(video&&(!isYouTubeCourseUrl(video)||!video.startsWith("https://")) ){const target=form.querySelector(".lesson-save-message");if(target)target.innerHTML=msg("Enter a valid YouTube URL or leave the field empty.","error");return}const {error}=await sb.from("lessons").update({title:String(f.get("title")).trim(),description:String(f.get("description")||"").trim()||null,video_provider:video?"youtube":null,video_url:video||null,display_order:Number(f.get("display_order")||0),updated_at:new Date().toISOString()}).eq("id",form.dataset.id);const target=form.querySelector(".lesson-save-message");if(target)target.innerHTML=msg(error?.message||"Lesson saved.",error?"error":"success")});
-
- $$(".toggle-section-publish").forEach(b=>b.onclick=async()=>{const publish=b.dataset.state==="publish";if(!confirm((publish?"Publish":"Unpublish")+" this level?"))return;const {error}=await sb.from("course_sections").update({is_published:publish,updated_at:new Date().toISOString()}).eq("id",b.dataset.id);if(error)alert(error.message);else await loadCourseContentWorkspace(courseId)});
- $$(".delete-section").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this section only if it has no lessons?"))return;const {count,error:countError}=await sb.from("lessons").select("id",{count:"exact",head:true}).eq("section_id",b.dataset.id);if(countError)return alert(countError.message);if(count){alert("This level still contains lessons. Move or remove its lessons before deleting the section.");return}const {error}=await sb.from("course_sections").delete().eq("id",b.dataset.id);if(error)alert(error.message);else await loadCourseContentWorkspace(courseId)});
- $$(".delete-lesson").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this lesson and its attached resources? Student progress is preserved, so lessons with progress cannot be deleted."))return;const id=b.dataset.id;const {count,error:progressError}=await sb.from("lesson_progress").select("id",{count:"exact",head:true}).eq("lesson_id",id);if(progressError)return alert(progressError.message);if(count){alert("This lesson has student progress. Unpublish it instead to preserve the learning history.");return}const {data:resources,error:resourceError}=await sb.from("course_materials").select("id,file_path").eq("lesson_id",id);if(resourceError)return alert(resourceError.message);for(const resource of resources||[]){if(resource.file_path){const removed=await sb.storage.from("course-materials").remove([resource.file_path]);if(removed.error)return alert("A lesson file could not be removed: "+removed.error.message)}}const {error:materialsError}=await sb.from("course_materials").delete().eq("lesson_id",id);if(materialsError)return alert(materialsError.message);const {error}=await sb.from("lessons").delete().eq("id",id);if(error)return alert(error.message);const {count:newCount}=await sb.from("lessons").select("id",{count:"exact",head:true}).eq("course_id",courseId);await sb.from("courses").update({lesson_count:newCount||0,updated_at:new Date().toISOString()}).eq("id",courseId);await refreshPublicCourses();await loadCourseContentWorkspace(courseId)});
- $$(".toggle-lesson-publish").forEach(b=>b.onclick=async()=>{const publish=b.dataset.state==="publish";if(!confirm((publish?"Publish":"Unpublish")+" this lesson?"))return;const {error}=await sb.from("lessons").update({is_published:publish,updated_at:new Date().toISOString()}).eq("id",b.dataset.id);if(error)alert(error.message);else await loadCourseContentWorkspace(courseId)});
- $$(".content-resource-edit").forEach(form=>form.onsubmit=async e=>{e.preventDefault();const f=new FormData(form),raw=String(f.get("material_url")||"").trim(),url=raw?safeCourseUrl(raw):null;if(raw&&!url){const target=form.querySelector(".resource-save-message");if(target)target.innerHTML=msg("Enter a valid HTTP or HTTPS URL.","error");return}const {error}=await sb.from("course_materials").update({title:String(f.get("title")||"").trim(),material_url:url}).eq("id",form.dataset.id);const target=form.querySelector(".resource-save-message");if(target)target.innerHTML=msg(error?.message||"Resource saved.",error?"error":"success")});
- $$(".content-material-view").forEach(b=>b.onclick=async()=>{const tab=window.open("about:blank","_blank");if(!tab)return alert("Please allow pop-ups to open course materials.");tab.opener=null;const {data,error}=await sb.storage.from("course-materials").createSignedUrl(b.dataset.path,600);if(error){tab.close();return alert(error.message)}tab.location.href=data.signedUrl});
- $$(".content-material-delete").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this course resource and its uploaded file, if any?"))return;const id=b.dataset.id,path=b.dataset.path;const {error}=await sb.from("course_materials").delete().eq("id",id);if(error)return alert(error.message);if(path){const removed=await sb.storage.from("course-materials").remove([path]);if(removed.error)alert("The resource record was deleted, but its stored file could not be removed: "+removed.error.message)}await loadCourseContentWorkspace(courseId)});
+ const workspace=$("#courseContentWorkspace");if(!workspace||activeCourseId!==courseId)return;
+ workspace.innerHTML='<div class="loader" role="status">Loading lessons…</div>';
+ const [{data:course,error:courseError},{data:lessons,error:lessonError}]=await Promise.all([
+  sb.from("courses").select("id,title").eq("id",courseId).single(),
+  sb.from("lessons").select("id,title,description,video_provider,video_url,display_order,is_published,course_materials!course_materials_lesson_id_fkey(id,title,file_path,file_type,material_url)").eq("course_id",courseId).order("display_order")
+ ]);
+ if(activeCourseId!==courseId||!$("#courseContentWorkspace"))return;
+ if(courseError||lessonError){workspace.innerHTML=msg((courseError||lessonError).message,"error");return}
+ const lessonRows=lessons||[];
+ workspace.innerHTML='<section class="lesson-manager"><div class="lesson-manager-heading"><div><h3>Lessons</h3><p class="muted">Each lesson has a name and may include a URL link or PDF.</p></div><span class="lesson-count-label">'+lessonRows.length+' lessons</span></div>'+
+ '<form id="newLessonForm" class="lesson-create-form" data-dirty="false"><div class="field"><label>Lesson name</label><input name="title" required maxlength="160" placeholder="Enter the lesson name"></div><div class="two"><div class="field"><label>URL link (optional)</label><input name="material_url" type="url" placeholder="https://..."></div><div class="field"><label>PDF document (optional)</label><input name="file" type="file" accept=".pdf,application/pdf"><small class="muted">PDF only · Maximum 50 MB</small></div></div><button type="submit" class="btn">Add lesson</button><div id="newLessonMessage" aria-live="polite"></div></form>'+
+ (lessonRows.length?'<div class="admin-lesson-list">'+lessonRows.map((lesson,index)=>{
+  const materials=Array.isArray(lesson.course_materials)?lesson.course_materials:[];
+  const material=materials[0]||null;
+  const url=material?.material_url||lesson.video_url||"";
+  const pdf=materials.find(m=>m.file_path)||null;
+  const state=lesson.is_published?"Published":"Hidden";
+  return '<article class="admin-lesson-item"><div class="admin-lesson-summary"><div class="admin-lesson-number">'+String(index+1).padStart(2,"0")+'</div><div class="admin-lesson-copy"><h4>'+esc(lesson.title)+'</h4><p>'+esc(url?"URL attached":(pdf?"PDF attached":"No attachment"))+' · '+state+'</p></div><div class="admin-lesson-actions"><button type="button" class="btn light small edit-lesson-toggle" data-id="'+lesson.id+'">Edit</button><button type="button" class="btn light small toggle-lesson-publish" data-id="'+lesson.id+'" data-state="'+(lesson.is_published?"hide":"publish")+'">'+(lesson.is_published?"Unpublish":"Publish")+'</button><button type="button" class="btn danger small delete-lesson" data-id="'+lesson.id+'">Delete</button></div></div>'+
+  '<form class="lesson-edit-form stack" data-id="'+lesson.id+'" data-dirty="false" hidden><div class="field"><label>Lesson name</label><input name="title" required maxlength="160" value="'+esc(lesson.title)+'"></div><div class="two"><div class="field"><label>URL link (optional)</label><input name="material_url" type="url" value="'+esc(url)+'" placeholder="https://..."></div><div class="field"><label>Replace PDF (optional)</label><input name="file" type="file" accept=".pdf,application/pdf"><small class="muted">'+(pdf?"A PDF is currently attached.":"No PDF attached.")+'</small></div></div>'+(pdf?'<label class="lesson-remove-pdf"><input type="checkbox" name="remove_pdf"> Remove current PDF</label>':"")+'<div class="actions"><button type="submit" class="btn small">Save lesson</button><button type="button" class="btn light small cancel-lesson-edit">Cancel</button>'+(pdf?'<button type="button" class="btn light small view-lesson-pdf" data-path="'+esc(pdf.file_path)+'">Open current PDF</button>':"")+'</div><div class="lesson-edit-message" aria-live="polite"></div></form></article>';
+ }).join("")+'</div>':'<div class="empty">No lessons yet. Add the first lesson above.</div>')+'</section>';
+ const newForm=$("#newLessonForm");
+ if(newForm)newForm.addEventListener("input",()=>{newForm.dataset.dirty="true"});
+ if(newForm)newForm.onsubmit=async event=>{
+  event.preventDefault();const form=event.currentTarget,f=new FormData(form),button=form.querySelector('button[type="submit"]');
+  const title=String(f.get("title")||"").trim(),rawUrl=String(f.get("material_url")||"").trim(),url=rawUrl?safeCourseUrl(rawUrl):null,file=f.get("file");
+  if(!title)return setMessage("newLessonMessage","Enter a lesson name.","error");
+  if(rawUrl&&!url)return setMessage("newLessonMessage","Enter a valid HTTP or HTTPS URL.","error");
+  if(file&&file.size&&(!/\.pdf$/i.test(file.name)|| (file.type&&file.type!=="application/pdf")||file.size>50*1024*1024))return setMessage("newLessonMessage","Choose a PDF document no larger than 50 MB.","error");
+  button.disabled=true;let uploaded=null,newLessonId=null;
+  try{
+   const {data:created,error:createError}=await sb.from("lessons").insert({course_id:courseId,section_id:null,title,description:null,video_provider:null,video_url:null,display_order:lessonRows.length,is_published:true}).select("id").single();
+   if(createError)throw createError;
+   newLessonId=created.id;
+   let filePath=null,fileType=null;
+   if(file&&file.size){uploaded=await uploadCourseMaterialFile(courseId,file,newLessonId);filePath=uploaded.path;fileType="application/pdf"}
+   if(url||filePath){
+    const {error:materialError}=await sb.from("course_materials").insert({course_id:courseId,lesson_id:newLessonId,title,material_url:url,file_path:filePath,file_type:fileType||(url?"text/uri-list":null)});
+    if(materialError)throw materialError;
+   }
+   form.reset();form.dataset.dirty="false";
+   await logAdminActivity("lesson_created","lesson",newLessonId,{course_id:courseId,title});
+   await loadCourseContentWorkspace(courseId);
+  }catch(error){
+   if(uploaded?.path)await sb.storage.from("course-materials").remove([uploaded.path]);
+   if(newLessonId)await sb.from("lessons").delete().eq("id",newLessonId);
+   setMessage("newLessonMessage",error?.message||"The lesson could not be added.","error");
+   button.disabled=false;
+  }
+ };
+ $$(".edit-lesson-toggle").forEach(button=>button.onclick=()=>{
+  const form=$$('.lesson-edit-form').find(x=>x.dataset.id===button.dataset.id);
+  if(form)form.hidden=!form.hidden;
+ });
+ $$(".cancel-lesson-edit").forEach(button=>button.onclick=()=>{
+  const form=button.closest("form");if(!form)return;
+  if(form.dataset.dirty==="true"&&!confirm("Discard the unsaved lesson changes?"))return;
+  loadCourseContentWorkspace(courseId);
+ });
+ $$(".lesson-edit-form").forEach(form=>form.onsubmit=async event=>{
+  event.preventDefault();const f=new FormData(form),button=form.querySelector('button[type="submit"]'),id=form.dataset.id;
+  const lesson=lessonRows.find(item=>item.id===id);if(!lesson)return;
+  const materials=Array.isArray(lesson.course_materials)?lesson.course_materials:[];
+  const existing=materials[0]||null,oldPath=existing?.file_path||null;
+  const title=String(f.get("title")||"").trim(),rawUrl=String(f.get("material_url")||"").trim(),url=rawUrl?safeCourseUrl(rawUrl):null,file=f.get("file"),removePdf=f.get("remove_pdf")==="on";
+  if(!title){form.querySelector(".lesson-edit-message").innerHTML=msg("Enter a lesson name.","error");return}
+  if(rawUrl&&!url){form.querySelector(".lesson-edit-message").innerHTML=msg("Enter a valid HTTP or HTTPS URL.","error");return}
+  if(file&&file.size&&(!/\.pdf$/i.test(file.name)||(file.type&&file.type!=="application/pdf")||file.size>50*1024*1024)){form.querySelector(".lesson-edit-message").innerHTML=msg("Choose a PDF document no larger than 50 MB.","error");return}
+  button.disabled=true;let uploaded=null;
+  try{
+   const {error:titleError}=await sb.from("lessons").update({title,updated_at:new Date().toISOString()}).eq("id",id);
+   if(titleError)throw titleError;
+   if(file&&file.size){uploaded=await uploadCourseMaterialFile(courseId,file,id)}
+   const nextPath=uploaded?.path||(removePdf?null:oldPath);
+   const nextUrl=url||null;
+   if(nextUrl||nextPath){
+    const materialPayload={course_id:courseId,lesson_id:id,title,material_url:nextUrl,file_path:nextPath,file_type:nextPath?"application/pdf":(nextUrl?"text/uri-list":null)};
+    let materialResult;
+    if(existing)materialResult=await sb.from("course_materials").update(materialPayload).eq("id",existing.id);
+    else materialResult=await sb.from("course_materials").insert(materialPayload);
+    if(materialResult.error)throw materialResult.error;
+   }else if(existing){
+    const {error:deleteError}=await sb.from("course_materials").delete().eq("id",existing.id);
+    if(deleteError)throw deleteError;
+   }
+   if(oldPath&&(uploaded||removePdf)&&oldPath!==uploaded?.path){
+    const removed=await sb.storage.from("course-materials").remove([oldPath]);
+    if(removed.error)console.warn("Old lesson PDF could not be removed after update",removed.error);
+   }
+   form.dataset.dirty="false";
+   await logAdminActivity("lesson_updated","lesson",id,{course_id:courseId,title});
+   await loadCourseContentWorkspace(courseId);
+  }catch(error){
+   if(uploaded?.path)await sb.storage.from("course-materials").remove([uploaded.path]);
+   form.querySelector(".lesson-edit-message").innerHTML=msg(error?.message||"The lesson could not be saved.","error");
+   button.disabled=false;
+  }
+ });
+ $$(".view-lesson-pdf").forEach(button=>button.onclick=async()=>{
+  const tab=window.open("about:blank","_blank");if(!tab)return alert("Please allow pop-ups to open course materials.");tab.opener=null;
+  const {data,error}=await sb.storage.from("course-materials").createSignedUrl(button.dataset.path,600);
+  if(error){tab.close();return alert(error.message)}tab.location.href=data.signedUrl;
+ });
+ $$(".toggle-lesson-publish").forEach(button=>button.onclick=async()=>{
+  const publish=button.dataset.state==="publish";
+  if(!confirm((publish?"Publish":"Unpublish")+" this lesson?"))return;
+  button.disabled=true;
+  const {error}=await sb.from("lessons").update({is_published:publish,updated_at:new Date().toISOString()}).eq("id",button.dataset.id);
+  if(error){alert(error.message);button.disabled=false;return}
+  await logAdminActivity(publish?"lesson_published":"lesson_unpublished","lesson",button.dataset.id,{course_id:courseId});
+  await loadCourseContentWorkspace(courseId);
+ });
+ $$(".delete-lesson").forEach(button=>button.onclick=async()=>{
+  if(!confirm("Delete this lesson and its attached PDF or URL? This action cannot be undone."))return;
+  const id=button.dataset.id;
+  const {count,error:progressError}=await sb.from("lesson_progress").select("id",{count:"exact",head:true}).eq("lesson_id",id);
+  if(progressError)return alert(progressError.message);
+  if(count){alert("This lesson has existing learning records. Unpublish it instead so those records remain intact.");return}
+  const {data:resources,error:resourceError}=await sb.from("course_materials").select("id,file_path").eq("lesson_id",id);
+  if(resourceError)return alert(resourceError.message);
+  const paths=(resources||[]).map(item=>item.file_path).filter(Boolean);
+  if(paths.length){
+   const removed=await sb.storage.from("course-materials").remove(paths);
+   if(removed.error)return alert("The attached PDF could not be removed: "+removed.error.message);
+  }
+  const {error:materialDeleteError}=await sb.from("course_materials").delete().eq("lesson_id",id);
+  if(materialDeleteError)return alert(materialDeleteError.message);
+  const {error}=await sb.from("lessons").delete().eq("id",id);
+  if(error)return alert(error.message);
+  await logAdminActivity("lesson_deleted","lesson",id,{course_id:courseId,title:lessonRows.find(item=>item.id===id)?.title||""});
+  await loadCourseContentWorkspace(courseId);
+ });
 }
+
 function activateStudentPanel(name,loadingText){
  const request=++studentPanelRequest;
  activeStudentPanel=name;
