@@ -568,6 +568,7 @@ function renderStudentSearchPage(area,isRequests){
  return adminAction("list_users",{page,per_page:50,status:isRequests?"pending":"approved",search});
 }
 async function loadStudentAdminPage(area,isRequests){
+ const page=isRequests?currentAccountRequestPage:currentStudentPage;
  const result=await renderStudentSearchPage(area,isRequests);
  if(result.error){area.innerHTML=msg(result.error,"error")+'<button class="btn small" id="retryStudents" type="button">Try again</button>';const retry=$("#retryStudents");if(retry)retry.onclick=()=>loadAdmin();return}
  const rows=(result.users||[]).filter(u=>u.role==="student");
