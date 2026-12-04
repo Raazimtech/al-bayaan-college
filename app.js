@@ -321,7 +321,6 @@ async function renderCourseContentAdmin(area){
    activeCourseId=created.id;
    await refreshPublicCourses();
    await renderCourseContentAdmin(area);
-   await openCourseEditor(created.id,true);
   }catch(error){setMessage("courseCreateMsg",error?.message||"Course creation failed.","error");button.disabled=false}
  };
  $$(".open-course-content").forEach(button=>button.onclick=()=>openCourseEditor(button.dataset.id));
@@ -334,7 +333,6 @@ async function renderCourseContentAdmin(area){
    if(error)throw error;
    await logAdminActivity(publish?"course_published":"course_unpublished","course",button.dataset.id,{});
    await refreshPublicCourses();await renderCourseContentAdmin(area);
-   if(activeCourseId)await openCourseEditor(activeCourseId,true);
   }catch(error){alert(error?.message||"The course status could not be updated.");button.disabled=false}
  });
  if(activeCourseId)await openCourseEditor(activeCourseId,true);
@@ -345,8 +343,9 @@ async function openCourseEditor(courseId,restore=false){
   if(hasUnsavedCourseChanges()&&!confirm("This course has unsaved changes. Discard them and close the editor?"))return;
   clearCourseEditor();return;
  }
- if(panel.hidden===false&&activeCourseId!==courseId&&hasUnsavedCourseChanges()){
-  if(!confirm("This course has unsaved changes. Discard them and open the other course?"))return;
+ if(!restore&&hasUnsavedCourseChanges()){
+  if(!confirm("There are unsaved course changes. Discard them and open this course?"))return;
+  const newForm=$("#newCourseForm");if(newForm&&newForm.dataset.dirty==="true"){newForm.reset();newForm.dataset.dirty="false";newForm.hidden=true;}
  }
  activeCourseId=courseId;
  const request=++courseEditorRequest;
@@ -361,7 +360,7 @@ async function openCourseEditor(courseId,restore=false){
  panel.innerHTML='<div class="panel course-editor-card"><div class="admin-card-heading"><div><span class="course-editor-kicker">COURSE DETAILS</span><h3 id="courseEditorHeading">'+esc(course.title)+'</h3><p class="muted">Update the course information and manage its lessons below.</p></div><button type="button" class="btn light small" id="closeCourseEditor">Close course</button></div>'+
  '<form id="courseEditForm" class="stack" data-dirty="false"><div class="two"><div class="field"><label>Course title</label><input name="title" required maxlength="120" value="'+esc(course.title)+'"></div><div class="field"><label>URL slug</label><input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value="'+esc(course.slug)+'"></div><div class="field"><label>Subject</label><input name="subject" required value="'+esc(course.subject||"")+'"></div><div class="field"><label>Category</label><input name="category" required value="'+esc(course.category||"")+'"></div><div class="field"><label>Level</label><select name="level" required>'+levels.map(v=>'<option value="'+esc(v)+'" '+(course.level===v?"selected":"")+'>'+esc(v)+'</option>').join("")+'</select></div><div class="field"><label>Price (USD)</label><input name="price" type="number" min="0.01" step="0.01" required value="'+esc(course.price)+'"></div><div class="field"><label>Duration</label><input name="duration_value" type="number" min="1" required value="'+esc(course.duration_value)+'"></div><div class="field"><label>Duration unit</label><select name="duration_unit"><option value="weeks" '+(course.duration_unit==="weeks"?"selected":"")+'>Weeks</option><option value="months" '+(course.duration_unit==="months"?"selected":"")+'>Months</option></select></div></div><div class="field"><label>Course description</label><textarea name="description" rows="3" required>'+esc(course.description||"")+'</textarea></div><div class="actions"><button class="btn" type="submit">Save course details</button></div><div id="courseEditorMessage" aria-live="polite"></div></form>'+
  '<div id="courseContentWorkspace" class="course-content-inline"><div class="loader" role="status">Loading lessons…</div></div></div>';
- panel.oninput=event=>{const form=event.target.closest("form");if(form)form.dataset.dirty="true"};
+ panel.oninput=panel.onchange=event=>{const form=event.target.closest("form");if(form)form.dataset.dirty="true"};
  const close=()=>{if(hasUnsavedCourseChanges()&&!confirm("Discard unsaved course or lesson changes?"))return;clearCourseEditor()};
  $("#closeCourseEditor").onclick=close;
  $("#courseEditForm").onsubmit=async event=>{
