@@ -553,3 +553,16 @@ body.admin-workspace-active .course-content-inline{margin-top:26px;padding-top:2
  body.admin-workspace-active .admin-stat{min-height:112px}
  body.admin-workspace-active .admin-stat b{font-size:28px}
 }
+
+
+/* Compact the sticky admin page header so it takes less vertical space. */
+body.admin-workspace-active .admin-main-head{min-height:92px;margin-bottom:20px;padding:14px 0 13px;gap:18px}
+.admin-overline{margin-bottom:3px;line-height:1.2}
+body.admin-workspace-active .admin-main-head p{margin-top:4px;line-height:1.4}
+.admin-site-link{padding:8px 12px}
+@media(max-width:760px){
+ body.admin-workspace-active .admin-main-head{min-height:0;margin-bottom:18px;padding:16px 0 14px}
+}
+@media(max-width:560px){
+ body.admin-workspace-active .admin-main-head{gap:10px}
+}
