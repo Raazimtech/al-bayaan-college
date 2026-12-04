@@ -229,18 +229,15 @@ if(currentTab==="payments"){
  area.innerHTML='<div class="tablewrap"><table class="table"><thead><tr><th>Student</th><th>Offering</th><th>Amount</th><th>Method</th><th>Reference</th><th>Proof</th><th>Status</th><th>Review</th></tr></thead><tbody>'+
  (data||[]).map(p=>{const proof=p.proof_file_path?'<div class="actions"><button class="btn light small proof" data-path="'+esc(p.proof_file_path)+'">View</button>'+(["approved","rejected"].includes(String(p.status||"").trim().toLowerCase())?'<button class="btn danger small delete-proof" data-id="'+p.id+'" data-path="'+esc(p.proof_file_path)+'">Delete photo</button>':"")+'</div>':'<span class="muted">Photo removed</span>';return '<tr><td>'+esc(p.student?.full_name||p.student?.username||p.student_id)+'</td><td>'+esc(courses.find(c=>c.id===p.course_id)?.title||packages.find(x=>x.id===p.package_id)?.name||"")+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_methods?.display_name||"")+'</td><td>'+esc(p.transaction_reference)+'</td><td>'+proof+'</td><td><span class="pill '+esc(p.status)+'">'+esc(p.status)+'</span></td><td>'+(p.status==="pending"?'<div class="actions"><button class="btn small approve" data-id="'+p.id+'">Approve</button><button class="btn danger small reject" data-id="'+p.id+'">Reject</button></div>':'—')+'</td></tr>'}).join("")+'</tbody></table></div><p class="muted" style="margin-top:12px">Payment records remain in the system after a reviewed screenshot is deleted.</p>';
 }
-if(currentTab==="courses"){await renderCoursesAdmin(area)}
+if(currentTab==="course-content"){await renderCourseContentAdmin(area)}
 
 
-if(currentTab==="students"){
- const result=await adminAction("list_users",{page:currentStudentPage,per_page:50});
- if(result.error){area.innerHTML=msg(result.error,"error")+'<button class="btn small" id="retryStudents" type="button">Try again</button>';const retry=$("#retryStudents");if(retry)retry.onclick=()=>loadAdmin();return}
- const rows=(result.users||[]).filter(u=>u.role==="student");
- area.innerHTML=rows.length?'<div class="student-list-only"><div class="tablewrap"><table class="table"><thead><tr><th>Student</th><th>Username</th><th>Account status</th><th>Login</th><th>Registered</th><th>Actions</th></tr></thead><tbody>'+rows.map(u=>'<tr><td>'+esc(u.full_name||"—")+'</td><td><b>'+esc(u.username||"—")+'</b></td><td><span class="pill '+(u.account_status==="approved"?"active":u.account_status==="pending"?"pending":"revoked")+'">'+esc(u.account_status||"pending")+'</span></td><td><span class="pill '+(u.banned?"revoked":"active")+'">'+(u.banned?"Suspended":"Enabled")+'</span></td><td>'+date(u.created_at)+'</td><td><div class="actions"><button class="btn light small access-user" data-id="'+u.id+'">Grant course</button><button class="btn light small view-access" data-id="'+u.id+'">Manage access</button>'+(u.account_status!=="approved"?'<button class="btn small approve-student" data-id="'+u.id+'">Approve</button>':'')+(u.account_status==="pending"?'<button class="btn danger small reject-student" data-id="'+u.id+'">Reject</button>':'')+'<button class="btn light small edit-user" data-id="'+u.id+'" data-name="'+esc(u.full_name)+'" data-username="'+esc(u.username)+'">Edit</button><button class="btn light small reset-user" data-id="'+u.id+'">Reset password</button><button class="btn '+(u.banned?"small":"danger small")+' suspend-user" data-id="'+u.id+'" data-state="'+(u.banned?"restore":"suspend")+'">'+(u.banned?"Restore":"Suspend")+'</button><button class="btn danger small delete-user" data-id="'+u.id+'">Delete</button></div></td></tr>').join("")+'</tbody></table></div></div>':'<div class="empty">No student accounts have been registered yet.</div>';
- area.insertAdjacentHTML("beforeend",'<div class="student-pagination"><button type="button" class="btn light small" id="studentsPrev" '+(currentStudentPage<=1?"disabled":"")+ '>Previous</button><span>Page '+currentStudentPage+'</span><button type="button" class="btn light small" id="studentsNext" '+(result.has_more?"":"disabled")+ '>Next</button></div><div id="studentMsg" aria-live="polite"></div><div id="studentActionPanel" class="student-action-panel" hidden></div><div id="studentAccess" class="student-action-panel" hidden></div>');
-}
+if(currentTab==="students")await loadStudentAdminPage(area,false);
+if(currentTab==="account-requests")await loadStudentAdminPage(area,true);
 if(currentTab==="packages"){const [{data:dbPackages,error:packageError},{data:pcs,error:mapError}]=await Promise.all([sb.from("packages").select("*").order("display_order"),sb.from("package_courses").select("package_id,course_id")]);if(packageError||mapError)throw packageError||mapError;area.innerHTML='<div class="grid">'+(dbPackages||[]).map(p=>'<div class="package"><h3>'+esc(p.name)+'</h3><div class="field"><label>Package name</label><input class="package-name" data-id="'+p.id+'" value="'+esc(p.name)+'"></div><div class="field"><label>Price (USD)</label><input class="package-price" data-id="'+p.id+'" type="number" min="0.01" step="0.01" value="'+p.price+'"></div><div class="field"><label>Description</label><textarea class="package-description" data-id="'+p.id+'" rows="2">'+esc(p.description||"")+'</textarea></div><div class="field"><label>Included courses</label><select class="package-courses" multiple size="6" data-id="'+p.id+'">'+courses.map(c=>'<option value="'+c.id+'" '+((pcs||[]).some(x=>x.package_id===p.id&&x.course_id===c.id)?"selected":"")+'>'+esc(c.title)+'</option>').join("")+'</select></div><button class="btn save-package" data-id="'+p.id+'">Save package</button></div>').join("")+'</div><p class="muted" style="margin-top:12px">Package names, prices, descriptions and included courses are managed here. Public package pages render immediately and refresh these values in the background.</p>'}
 
+if(currentTab==="announcements")await renderAnnouncementsAdmin(area);
+if(currentTab==="activity-history")await renderActivityHistory(area);
 if(currentTab==="website"){const {data,error}=await sb.from("site_content").select("*").eq("id",true).maybeSingle();if(error)throw error;if(!data)throw new Error("Homepage content is unavailable.");area.innerHTML='<div class="panel"><h3>Homepage content</h3><p class="muted">Edit the public homepage copy in English and Somali. The live page keeps its static content visible and refreshes these fields in the background.</p><form id="siteContentForm" class="stack"><div class="two"><div class="field"><label>Hero title · English</label><input name="hero_title_en" value="'+esc(data.hero_title_en)+'" required></div><div class="field"><label>Hero title · Somali</label><input name="hero_title_so" value="'+esc(data.hero_title_so)+'" required></div><div class="field"><label>Hero subtitle · English</label><input name="hero_subtitle_en" value="'+esc(data.hero_subtitle_en)+'" required></div><div class="field"><label>Hero subtitle · Somali</label><input name="hero_subtitle_so" value="'+esc(data.hero_subtitle_so)+'" required></div></div><div class="field"><label>Hero description · English</label><textarea name="hero_description_en" rows="3" required>'+esc(data.hero_description_en)+'</textarea></div><div class="field"><label>Hero description · Somali</label><textarea name="hero_description_so" rows="3" required>'+esc(data.hero_description_so)+'</textarea></div><div class="two"><div class="field"><label>Introduction heading · English</label><input name="intro_title_en" value="'+esc(data.intro_title_en)+'" required></div><div class="field"><label>Introduction heading · Somali</label><input name="intro_title_so" value="'+esc(data.intro_title_so)+'" required></div></div><div class="field"><label>Introduction description · English</label><textarea name="intro_description_en" rows="4" required>'+esc(data.intro_description_en)+'</textarea></div><div class="field"><label>Introduction description · Somali</label><textarea name="intro_description_so" rows="4" required>'+esc(data.intro_description_so)+'</textarea></div><button class="btn">Save homepage content</button><div id="siteContentMsg" aria-live="polite"></div></form></div>'}if(currentTab==="settings"){await loadPaymentMethods();area.innerHTML='<div class="grid"><div class="panel"><h3>Payment methods</h3>'+methods.map(m=>'<div class="lesson"><b>'+esc(m.display_name)+'</b><div class="field"><label>Account number</label><input class="method-number" data-id="'+m.id+'" value="'+esc(m.account_reference)+'"></div></div>').join("")+'<button class="btn" id="saveMethods">Save payment methods</button><div id="settingsMsg"></div></div><div class="panel"><h3>Administrator password</h3><form id="adminPassword" class="stack"><div class="field"><label>New password</label><input type="password" name="password" minlength="8" required></div><div class="field"><label>Confirm password</label><input type="password" name="confirm" minlength="8" required></div><button class="btn">Update password</button><div id="adminPassMsg"></div></form><p class="muted">Update your own login password from this section.</p></div></div>'}
 bindAdmin();}catch(error){console.error("Admin dashboard load failed",error);area.innerHTML=msg("Dashboard section could not be loaded. "+(error?.message||"Please retry."),"error") + '<button class="btn small" id="retryAdminLoad" type="button">Try again</button>';const retry=$("#retryAdminLoad");if(retry)retry.onclick=()=>loadAdmin();}}
 function safeCourseUrl(value){try{const u=new URL(String(value||"").trim());if(u.protocol!=="https:"&&u.protocol!=="http:")return "";return u.href}catch{return""}}
@@ -526,6 +523,111 @@ async function adminAction(action,extra={}){
   console.error("Administrator action failed",error);
   return {error:error?.message||"Administrator request failed. Please retry."};
  }
+}
+
+async function logAdminActivity(action,entityType,entityId,details={}){
+ const result=await adminAction("log_activity",{log_action:action,entity_type:entityType,entity_id:entityId,details});
+ if(result.error)console.warn("Admin activity could not be recorded:",result.error);
+ return result;
+}
+function renderStudentSearchPage(area,isRequests){
+ const page=isRequests?currentAccountRequestPage:currentStudentPage;
+ const search=isRequests?currentAccountRequestSearch:currentStudentSearch;
+ return adminAction("list_users",{page,per_page:50,status:isRequests?"pending":"approved",search});
+}
+async function loadStudentAdminPage(area,isRequests){
+ const result=await renderStudentSearchPage(area,isRequests);
+ if(result.error){area.innerHTML=msg(result.error,"error")+'<button class="btn small" id="retryStudents" type="button">Try again</button>';const retry=$("#retryStudents");if(retry)retry.onclick=()=>loadAdmin();return}
+ const rows=(result.users||[]).filter(u=>u.role==="student");
+ const searchValue=isRequests?currentAccountRequestSearch:currentStudentSearch;
+ const total=Number(result.total??rows.length);
+ const heading=isRequests?"Account Requests":"Students";
+ const intro=isRequests?"Review new student registrations before approving their accounts.":"Search approved student accounts and manage their access.";
+ const searchForm='<form id="studentSearchForm" class="student-search-form"><div class="field"><label for="studentSearchInput">'+(isRequests?"Search account requests":"Search students")+'</label><input id="studentSearchInput" name="search" type="search" maxlength="80" placeholder="Search by full name or username" value="'+esc(searchValue)+'"></div><button type="submit" class="btn">Search</button>'+(searchValue?'<button type="button" class="btn light" id="clearStudentSearch">Clear</button>':"")+'</form>';
+ let table="";
+ if(isRequests){
+  table=rows.length?'<div class="tablewrap"><table class="table"><thead><tr><th>Student</th><th>Username</th><th>Registered</th><th>Request</th></tr></thead><tbody>'+rows.map(u=>'<tr><td><strong>'+esc(u.full_name||"—")+'</strong></td><td>'+esc(u.username||"—")+'</td><td>'+date(u.created_at)+'</td><td><div class="actions"><button type="button" class="btn small approve-student" data-id="'+u.id+'">Approve</button><button type="button" class="btn danger small reject-student" data-id="'+u.id+'">Reject</button></div></td></tr>').join("")+'</tbody></table></div>':'<div class="empty">'+(searchValue?"No pending requests match that search.":"There are no account requests waiting for review.")+'</div>';
+ }else{
+  table=rows.length?'<div class="student-list-only"><div class="tablewrap"><table class="table"><thead><tr><th>Student</th><th>Username</th><th>Login</th><th>Registered</th><th>Actions</th></tr></thead><tbody>'+rows.map(u=>'<tr><td><strong>'+esc(u.full_name||"—")+'</strong></td><td>'+esc(u.username||"—")+'</td><td><span class="pill '+(u.banned?"revoked":"active")+'">'+(u.banned?"Suspended":"Enabled")+'</span></td><td>'+date(u.created_at)+'</td><td><div class="actions"><button class="btn light small access-user" data-id="'+u.id+'">Grant course</button><button class="btn light small view-access" data-id="'+u.id+'">Manage access</button><button class="btn light small edit-user" data-id="'+u.id+'" data-name="'+esc(u.full_name)+'" data-username="'+esc(u.username)+'">Edit</button><button class="btn light small reset-user" data-id="'+u.id+'">Reset password</button><button class="btn '+(u.banned?"small":"danger small")+' suspend-user" data-id="'+u.id+'" data-state="'+(u.banned?"restore":"suspend")+'">'+(u.banned?"Restore":"Suspend")+'</button><button class="btn danger small delete-user" data-id="'+u.id+'">Delete</button></div></td></tr>').join("")+'</tbody></table></div></div>':'<div class="empty">'+(searchValue?"No approved students match that search.":"No approved student accounts yet.")+'</div>';
+ }
+ const previousId=isRequests?"accountRequestsPrev":"studentsPrev",nextId=isRequests?"accountRequestsNext":"studentsNext";
+ const previousHandler=isRequests?"accountRequests":"students";
+ area.innerHTML='<div class="student-directory-heading"><div><h2>'+heading+'</h2><p class="muted">'+intro+'</p></div><span class="student-total">'+total+' '+(isRequests?"requests":"students")+'</span></div>'+searchForm+table+
+ '<div class="student-pagination"><button type="button" class="btn light small" id="'+previousId+'" '+(page<=1?"disabled":"")+'>Previous</button><span>Page '+page+(total? " of "+Math.max(1,Math.ceil(total/50)):"")+'</span><button type="button" class="btn light small" id="'+nextId+'" '+(result.has_more?"":"disabled")+'>Next</button></div>'+
+ '<div id="studentMsg" aria-live="polite"></div><div id="studentActionPanel" class="student-action-panel" hidden></div><div id="studentAccess" class="student-action-panel" hidden></div>';
+ const form=$("#studentSearchForm");
+ if(form)form.onsubmit=e=>{e.preventDefault();const value=String(new FormData(form).get("search")||"").trim();if(isRequests){currentAccountRequestSearch=value;currentAccountRequestPage=1}else{currentStudentSearch=value;currentStudentPage=1}loadAdmin()};
+ const clear=$("#clearStudentSearch");
+ if(clear)clear.onclick=()=>{if(isRequests){currentAccountRequestSearch="";currentAccountRequestPage=1}else{currentStudentSearch="";currentStudentPage=1}loadAdmin()};
+ const prev=$("#"+previousId),next=$("#"+nextId);
+ if(prev)prev.onclick=()=>{if(page>1){if(isRequests)currentAccountRequestPage--;else currentStudentPage--;loadAdmin()}};
+ if(next)next.onclick=()=>{if(result.has_more){if(isRequests)currentAccountRequestPage++;else currentStudentPage++;loadAdmin()}};
+}
+async function renderAnnouncementsAdmin(area){
+ const {data,error}=await sb.from("announcements").select("*").order("updated_at",{ascending:false});
+ if(error)throw error;
+ area.innerHTML='<div class="admin-section-intro"><h2>Student announcements</h2><p class="muted">Create short updates. Published announcements appear in the student notification bell.</p></div>'+
+ '<form id="announcementCreateForm" class="panel announcement-compose"><h3>New announcement</h3><div class="field"><label>Title</label><input name="title" required maxlength="160" placeholder="Announcement title"></div><div class="field"><label>Message</label><textarea name="body" rows="4" maxlength="6000" required placeholder="Write a short message for students"></textarea></div><button type="submit" class="btn">Save draft</button><div id="announcementCreateMessage" aria-live="polite"></div></form>'+
+ '<section class="announcement-list"><div class="admin-card-heading"><div><h3>Announcements</h3><p class="muted">'+data.length+' saved announcements</p></div></div>'+
+ (data.length?data.map(a=>'<article class="announcement-admin-item"><div class="announcement-admin-top"><div><span class="pill '+(a.is_published?"active":"revoked")+'">'+(a.is_published?"Published":"Draft")+'</span><small class="muted">'+date(a.updated_at)+'</small></div><div class="actions"><button type="button" class="btn light small announcement-toggle" data-id="'+a.id+'" data-state="'+(a.is_published?"hide":"publish")+'">'+(a.is_published?"Unpublish":"Publish")+'</button><button type="button" class="btn danger small announcement-delete" data-id="'+a.id+'">Delete</button></div></div><form class="announcement-edit-form stack" data-id="'+a.id+'"><div class="field"><label>Title</label><input name="title" required maxlength="160" value="'+esc(a.title)+'"></div><div class="field"><label>Message</label><textarea name="body" rows="3" maxlength="6000" required>'+esc(a.body)+'</textarea></div><button type="submit" class="btn light small">Save changes</button><div class="announcement-edit-message" aria-live="polite"></div></form></article>').join(""):'<div class="empty">No announcements yet. Save a draft, then publish it when ready.</div>')+'</section>';
+ const create=$("#announcementCreateForm");
+ if(create)create.onsubmit=async e=>{
+  e.preventDefault();const form=e.currentTarget,f=new FormData(form),button=form.querySelector('button[type="submit"]');
+  const title=String(f.get("title")||"").trim(),body=String(f.get("body")||"").trim();
+  if(!title||!body)return setMessage("announcementCreateMessage","Enter both a title and a message.","error");
+  button.disabled=true;
+  try{
+   const {data:created,error:createError}=await sb.from("announcements").insert({title,body,is_published:false,created_by:session.user.id}).select("id").single();
+   if(createError)throw createError;
+   await logAdminActivity("announcement_created","announcement",created.id,{title});
+   await renderAnnouncementsAdmin(area);
+   const message=$("#adminArea");if(message)message.insertAdjacentHTML("afterbegin",msg("Announcement draft saved.","success"));
+  }catch(error){setMessage("announcementCreateMessage",error?.message||"The announcement could not be saved.","error");button.disabled=false}
+ };
+ $$(".announcement-edit-form").forEach(form=>form.onsubmit=async e=>{
+  e.preventDefault();const f=new FormData(form),button=form.querySelector('button[type="submit"]'),id=form.dataset.id;
+  const title=String(f.get("title")||"").trim(),body=String(f.get("body")||"").trim();
+  if(!title||!body){form.querySelector(".announcement-edit-message").innerHTML=msg("Enter both a title and a message.","error");return}
+  button.disabled=true;
+  try{
+   const {error:updateError}=await sb.from("announcements").update({title,body,updated_at:new Date().toISOString()}).eq("id",id);
+   if(updateError)throw updateError;
+   await logAdminActivity("announcement_updated","announcement",id,{title});
+   await renderAnnouncementsAdmin(area);
+   area.insertAdjacentHTML("afterbegin",msg("Announcement updated.","success"));
+  }catch(error){form.querySelector(".announcement-edit-message").innerHTML=msg(error?.message||"The announcement could not be updated.","error");button.disabled=false}
+ });
+ $$(".announcement-toggle").forEach(button=>button.onclick=async()=>{
+  const publish=button.dataset.state==="publish",id=button.dataset.id;
+  if(!confirm((publish?"Publish":"Unpublish")+" this announcement?"))return;
+  button.disabled=true;
+  try{
+   const announcement=data.find(item=>item.id===id);
+   const payload={is_published:publish,updated_at:new Date().toISOString()};
+   if(publish)payload.published_at=new Date().toISOString();
+   const {error:updateError}=await sb.from("announcements").update(payload).eq("id",id);
+   if(updateError)throw updateError;
+   await logAdminActivity(publish?"announcement_published":"announcement_unpublished","announcement",id,{title:announcement?.title||""});
+   await renderAnnouncementsAdmin(area);
+  }catch(error){alert(error?.message||"The announcement status could not be changed.");button.disabled=false}
+ });
+ $$(".announcement-delete").forEach(button=>button.onclick=async()=>{
+  if(!confirm("Delete this announcement? Students will no longer see it."))return;
+  const id=button.dataset.id,title=data.find(item=>item.id===id)?.title||"";
+  button.disabled=true;
+  try{
+   const {error:deleteError}=await sb.from("announcements").delete().eq("id",id);
+   if(deleteError)throw deleteError;
+   await logAdminActivity("announcement_deleted","announcement",id,{title});
+   await renderAnnouncementsAdmin(area);
+  }catch(error){alert(error?.message||"The announcement could not be deleted.");button.disabled=false}
+ });
+}
+async function renderActivityHistory(area){
+ const {data,error}=await sb.from("audit_logs").select("id,actor_id,action,entity_type,entity_id,details,created_at,actor:profiles!audit_logs_actor_id_fkey(full_name,username)").order("created_at",{ascending:false}).limit(100);
+ if(error)throw error;
+ area.innerHTML='<div class="admin-section-intro"><h2>Activity history</h2><p class="muted">The latest 100 recorded administrator actions.</p></div>'+
+ (data?.length?'<div class="tablewrap"><table class="table admin-activity-table"><thead><tr><th>Administrator</th><th>Action</th><th>Record</th><th>Details</th><th>Date</th></tr></thead><tbody>'+data.map(row=>'<tr><td><strong>'+esc(row.actor?.full_name||row.actor?.username||"Administrator")+'</strong></td><td><span class="activity-action">'+esc(String(row.action||"").replaceAll("_"," "))+'</span></td><td>'+esc(row.entity_type||"—")+(row.entity_id?'<small class="muted activity-entity-id">'+esc(row.entity_id)+'</small>':"")+'</td><td>'+esc(JSON.stringify(row.details||{}))+'</td><td>'+esc(new Date(row.created_at).toLocaleString())+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">No administrator activity has been recorded yet.</div>');
 }
 async function fillContentSelects(){const [{data:secs,error:sectionError},{data:lessons,error:lessonError}]=await Promise.all([sb.from("course_sections").select("id,title,course_id").order("display_order"),sb.from("lessons").select("id,title,section_id").order("display_order")]);if(sectionError)throw sectionError;if(lessonError)throw lessonError;const a=$("#lessonSection"),b=$("#materialLesson");if(a)a.innerHTML=(secs||[]).map(s=>'<option value="'+s.id+'">'+esc(s.title)+'</option>').join("");if(b)b.innerHTML=(lessons||[]).map(l=>'<option value="'+l.id+'">'+esc(l.title)+'</option>').join("")}
 function setMessage(id,text,type="notice"){const e=$("#"+id);if(e)e.innerHTML=msg(text,type)}
