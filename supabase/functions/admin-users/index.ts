@@ -12,8 +12,8 @@ Deno.serve(async(req:Request)=>{
  const {data:authData,error:authError}=await userClient.auth.getUser(authorization.slice(7));
  if(authError||!authData.user)return json({error:"Your session is invalid or expired."},401);
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data:actor,error:actorError}=await admin.from("profiles").select("role").eq("id",authData.user.id).maybeSingle();
- if(actorError||actor?.role!=="admin")return json({error:"Administrator access required."},403);
+ const {data:actor,error:actorError}=await admin.from("profiles").select("role,account_status").eq("id",authData.user.id).maybeSingle();
+ if(actorError||actor?.role!=="admin"||actor?.account_status!=="approved")return json({error:"Administrator access required."},403);
  let body:Record<string,unknown>;try{body=await req.json()}catch{return json({error:"Invalid JSON body."},400)}
  const action=String(body.action??"");
  try{
@@ -39,11 +39,50 @@ Deno.serve(async(req:Request)=>{
   if(action==="list_users"){
    const page=Math.max(1,Math.floor(Number(body.page)||1));
    const perPage=Math.max(1,Math.min(100,Math.floor(Number(body.per_page)||50)));
-   const {data:listed,error}=await admin.auth.admin.listUsers({page,perPage});if(error)throw error;
-   const users=listed.users??[],ids=users.map(u=>u.id);
-   const {data:profiles,error:pe}=ids.length?await admin.from("profiles").select("id,full_name,username,account_status,role,preferred_language,created_at").in("id",ids):{data:[],error:null};
-   if(pe)throw pe;const map=new Map((profiles??[]).map(p=>[p.id,p]));
-   return json({users:users.map(u=>{const p=map.get(u.id);return{id:u.id,username:p?.username??"",full_name:p?.full_name??"",role:p?.role??"student",account_status:p?.account_status??"pending",preferred_language:p?.preferred_language??"en",created_at:u.created_at,banned:Boolean(u.banned_until&&new Date(u.banned_until).getTime()>Date.now())}}),page,per_page:perPage,has_more:users.length===perPage});
+   const status=body.status==="pending"?"pending":"approved";
+   const from=(page-1)*perPage;
+   let query=admin.from("profiles")
+    .select("id,full_name,username,account_status,role,preferred_language,created_at",{count:"exact"})
+    .eq("role","student").eq("account_status",status)
+    .order("created_at",{ascending:false});
+   const search=String(body.search??"").trim().slice(0,80).replace(/[,%_().\\"]/g," ").replace(/\s+/g," ").trim();
+   if(search)query=query.or("full_name.ilike.%"+search+"%,username.ilike.%"+search+"%");
+   const {data:profiles,count,error}=await query.range(from,from+perPage-1);
+   if(error)throw error;
+   const users=await Promise.all((profiles??[]).map(async p=>{
+    const {data:userData,error:userError}=await admin.auth.admin.getUserById(p.id);
+    if(userError)console.error("Could not read auth status for student",p.id,userError);
+    const authUser=userData?.user??null;
+    return {
+     id:p.id,username:p.username??"",full_name:p.full_name??"",role:p.role,
+     account_status:p.account_status,preferred_language:p.preferred_language??"en",
+     created_at:p.created_at,
+     banned:Boolean(authUser?.banned_until&&new Date(authUser.banned_until).getTime()>Date.now())
+    };
+   }));
+   const total=count??0;
+   return json({users,page,per_page:perPage,total,has_more:from+users.length<total});
+  }
+  if(action==="log_activity"){
+   const allowedActions=new Set([
+    "course_created","course_updated","course_published","course_unpublished",
+    "lesson_created","lesson_updated","lesson_deleted","lesson_published","lesson_unpublished",
+    "announcement_created","announcement_updated","announcement_published","announcement_unpublished","announcement_deleted",
+    "package_updated","homepage_content_updated","payment_methods_updated"
+   ]);
+   const logAction=String(body.log_action??"").trim();
+   const entityType=String(body.entity_type??"").trim();
+   const entityId=body.entity_id==null||body.entity_id===""?null:String(body.entity_id);
+   const allowedEntities=new Set(["course","lesson","announcement","package","site_content","payment_method"]);
+   if(!allowedActions.has(logAction)||!allowedEntities.has(entityType))return json({error:"Invalid activity record."},400);
+   if(entityId&&!/^[0-9a-f-]{36}$/i.test(entityId))return json({error:"Invalid activity target."},400);
+   const details=body.details&&typeof body.details==="object"&&!Array.isArray(body.details)?body.details:{};
+   if(JSON.stringify(details).length>4000)return json({error:"Activity details are too large."},400);
+   const {error}=await admin.from("audit_logs").insert({
+    actor_id:authData.user.id,action:logAction,entity_type:entityType,entity_id:entityId,details
+   });
+   if(error)throw error;
+   return json({success:true});
   }
   const userId=String(body.user_id??"");
   if(["approve_student","reject_student","reset_student_password","delete_student","update_student","suspend_user","restore_user"].includes(action)){
