@@ -566,3 +566,16 @@ body.admin-workspace-active .admin-main-head p{margin-top:4px;line-height:1.4}
 @media(max-width:560px){
  body.admin-workspace-active .admin-main-head{gap:10px}
 }
+
+
+/* Slightly tighter admin header spacing. */
+body.admin-workspace-active .admin-main-head{min-height:80px;margin-bottom:16px;padding:10px 0 9px;gap:16px}
+.admin-overline{margin-bottom:2px}
+body.admin-workspace-active .admin-main-head p{margin-top:3px}
+.admin-site-link{padding:7px 11px}
+@media(max-width:760px){
+ body.admin-workspace-active .admin-main-head{min-height:0;margin-bottom:15px;padding:12px 0 10px}
+}
+@media(max-width:560px){
+ body.admin-workspace-active .admin-main-head{gap:9px}
+}
