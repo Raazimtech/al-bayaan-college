@@ -709,3 +709,29 @@ body.admin-workspace-active .admin-nav-btn{min-height:42px}
  .student-lesson{padding:18px}
  .student-lesson-heading h3{font-size:17px}
 }
+
+
+/* Student notification control: icon-only header trigger with a floating popover. */
+.student-dashboard-notification-anchor{position:relative;height:0;z-index:80}
+.student-dashboard-notification-anchor .student-notification-wrap{position:absolute;top:-50px;right:0;z-index:80}
+.student-notification-bell{position:relative;display:grid;place-items:center;width:38px;height:38px;min-height:38px;padding:0;border:1px solid #d8e2ec;border-radius:50%;background:#fff;color:#294763;cursor:pointer}
+.student-notification-bell svg{display:block;width:18px;height:18px}
+.student-notification-bell:hover{background:#f8fafc;border-color:#b9c9d9}
+.student-notification-bell:focus-visible,.student-notification-close:focus-visible,.student-announcement-open:focus-visible{outline:3px solid rgba(63,104,145,.28);outline-offset:2px}
+.student-notification-count{position:absolute;top:-5px;right:-5px;display:grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border:2px solid #fff;border-radius:20px;background:#b44c43;color:#fff;font-size:9px;font-weight:800;line-height:1}
+.student-notification-count[hidden]{display:none!important}
+.student-notification-panel{position:absolute;top:calc(100% + 8px);right:0;left:auto;width:min(360px,calc(100vw - 28px));max-height:min(440px,calc(100dvh - 108px));display:flex;flex-direction:column;overflow:hidden;border:1px solid #dce5ef;border-radius:12px;background:#fff;box-shadow:0 16px 44px rgba(20,42,66,.18)}
+.student-notification-panel[hidden]{display:none!important}
+.student-notification-panel-head{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border-bottom:1px solid #edf0f4;color:#203954;font-size:13px}
+.student-notification-panel-head-actions{display:flex;align-items:center;gap:10px}
+.student-notification-panel-head-actions>span{color:#8190a2;font-size:11px}
+.student-notification-close{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:transparent;color:#718096;font-size:21px;line-height:1;cursor:pointer}
+.student-notification-close:hover{background:#f1f4f7;color:#203954}
+.student-notification-panel-body{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:760px){
+ .page:has(.student-dashboard-notification-anchor) .sub{padding-right:48px}
+}
+@media(max-width:560px){
+ .student-dashboard-notification-anchor .student-notification-wrap{top:-48px}
+ .student-notification-panel{right:0;left:auto;width:min(360px,calc(100vw - 28px));max-height:min(440px,calc(100dvh - 92px))}
+}
