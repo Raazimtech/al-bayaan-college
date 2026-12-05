@@ -28,7 +28,7 @@ const catalog=window.ALBAYAAN_CATALOG||{};
 let session=null, profile=null, studentCourseIds=new Set(), studentEntitlementsLoaded=true, courses=Array.isArray(catalog.courses)?catalog.courses:[], packages=Array.isArray(catalog.packages)?catalog.packages:[], methods=[], currentCourse=null, currentTab="overview", currentStudentPage=1, currentAccountRequestPage=1, currentStudentSearch="", currentAccountRequestSearch="", activeCourseId=null, courseEditorRequest=0, studentAnnouncementsCache=[], studentAnnouncementReadIds=new Set(), realtimeChannel=null, realtimeIdentity=null, realtimeRefreshTimer=null, lastResumeSync=0, syncResumeHandlersInstalled=false, lang=(localStorage.getItem("albayaan-language")||"en");
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>"$"+Number(n||0).toFixed(2), date=s=>s?new Date(s).toLocaleDateString():"—";
-let activeStudentPanel=null,studentPanelRequest=0;
+let activeStudentPanel=null,studentPanelRequest=0,studentNotificationDismissHandlersBound=false;
 const params=()=>{let x=location.hash.slice(1).split("/");return {page:x[0]||window.ALBAYAAN_INITIAL_ROUTE||"home",slug:x.slice(1).join("/")}};
 const msg=(text,type="notice")=>'<div class="notice '+type+'">'+esc(text)+'</div>';
 function shell(title,subtitle,body){return '<section class="page"><div class="shell"><div class="crumb"><a href="index.html">Home</a> / '+esc(title)+'</div><h1 class="page-title">'+title+'</h1>'+(subtitle?'<p class="sub" style="margin-bottom:25px">'+subtitle+'</p>':"")+body+'</div></section>'}
@@ -147,16 +147,18 @@ async function dashboard(){
   }catch(notificationError){console.warn("Student announcements could not be loaded",notificationError)}
   const unreadCount=studentAnnouncementsCache.filter(item=>!studentAnnouncementReadIds.has(item.id)).length;
   return shell("My learning","Welcome back, "+esc(profile?.full_name||profile?.username||"Student")+".",
-   '<div class="student-learning-summary"><div><span class="eyebrow">YOUR LEARNING LIBRARY</span><h2>Courses you own</h2><p class="muted">Your granted courses and their learning materials are collected here.</p></div><div class="student-summary-actions"><div class="student-notification-wrap" id="studentNotifications"><button type="button" class="student-notification-bell" id="studentNotificationBell" aria-label="Open notifications" aria-expanded="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>Notifications</span><span class="student-notification-count" id="studentNotificationCount" '+(unreadCount?"":'hidden')+'>'+unreadCount+'</span></button><div class="student-notification-panel" id="studentNotificationPanel" hidden><div class="student-notification-panel-head"><strong>Notifications</strong><span>'+studentAnnouncementsCache.length+'</span></div><div id="studentNotificationPanelBody"></div></div></div><div class="student-course-count"><strong>'+courseIds.length+'</strong><span>Paid courses</span></div></div></div>'+
+   '<div class="student-dashboard-notification-anchor"><div class="student-notification-wrap" id="studentNotifications"><button type="button" class="student-notification-bell" id="studentNotificationBell" aria-label="Open notifications" aria-haspopup="dialog" aria-controls="studentNotificationPanel" aria-expanded="false" title="Notifications"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="student-notification-count" id="studentNotificationCount" '+(unreadCount?"":'hidden')+'>'+unreadCount+'</span></button><div class="student-notification-panel" id="studentNotificationPanel" role="dialog" aria-label="Notifications" hidden><div class="student-notification-panel-head"><strong>Notifications</strong><div class="student-notification-panel-head-actions"><span>'+studentAnnouncementsCache.length+'</span><button type="button" class="student-notification-close" id="studentNotificationClose" aria-label="Close notifications">×</button></div></div><div class="student-notification-panel-body" id="studentNotificationPanelBody"></div></div></div></div>'+
+   '<div class="student-learning-summary"><div><span class="eyebrow">YOUR LEARNING LIBRARY</span><h2>Courses you own</h2><p class="muted">Your granted courses and their learning materials are collected here.</p></div><div class="student-summary-actions"><div class="student-course-count"><strong>'+courseIds.length+'</strong><span>Paid courses</span></div></div></div>' +
    (grantedCourses.length?'<div class="student-learning-grid">'+grantedCourses.map(c=>'<article class="student-course-card"><div class="student-course-card-top"><span class="eyebrow">'+esc(c.subject||"AL-BAYAAN COURSE")+'</span><span class="pill paid">Paid</span></div><h3>'+esc(c.title)+'</h3><p class="muted">'+esc(c.description||"Your course materials are ready.")+'</p><div class="student-course-meta"><span>'+esc(c.level||"Course")+'</span><span>'+Number(c.lesson_count||0)+' lessons</span></div><a class="btn" href="learning.html#learn/'+encodeURIComponent(c.slug)+'">Open course</a></article>').join("")+'</div>':'<div class="panel student-empty"><h3>Your courses will appear here</h3><p class="muted">There are no active course grants on your account yet. Once the college grants a course, it will appear here with a Paid label.</p></div>')
   );
  }catch(error){console.error("Student dashboard load failed",error);return shell("Student dashboard unavailable","Your sign-in is still active.",msg(error?.message||"Your granted courses could not be loaded. Please retry.","error")+'<a class="btn small" href="dashboard.html" style="margin-top:14px">Try again</a>')}
 }
 function bindStudentNotifications(){
- const wrap=$("#studentNotifications"),bell=$("#studentNotificationBell"),panel=$("#studentNotificationPanel"),body=$("#studentNotificationPanelBody"),count=$("#studentNotificationCount");
+ const wrap=$("#studentNotifications"),bell=$("#studentNotificationBell"),panel=$("#studentNotificationPanel"),body=$("#studentNotificationPanelBody"),count=$("#studentNotificationCount"),close=$("#studentNotificationClose");
  if(!wrap||!bell||!panel||!body)return;
  const unread=()=>studentAnnouncementsCache.filter(a=>!studentAnnouncementReadIds.has(a.id)).length;
- const updateCount=()=>{const value=unread();if(count){count.textContent=String(value);count.hidden=value===0}bell.setAttribute("aria-label",value?value+" unread notifications":"Open notifications")};
+ const updateCount=()=>{const value=unread();if(count){count.textContent=String(value);count.hidden=value===0}bell.setAttribute("aria-label",value?value+" unread notifications":"Open notifications");bell.title=value?value+" unread notifications":"Notifications"};
+ const closePanel=()=>{panel.hidden=true;bell.setAttribute("aria-expanded","false")};
  const showList=()=>{
   panel.querySelector(".student-notification-panel-head strong").textContent="Notifications";
   body.innerHTML=studentAnnouncementsCache.length?'<div class="student-notification-list">'+studentAnnouncementsCache.map(a=>'<button type="button" class="student-announcement-open '+(studentAnnouncementReadIds.has(a.id)?"is-read":"is-unread")+'" data-id="'+a.id+'"><span class="student-announcement-dot" aria-hidden="true"></span><span><strong>'+esc(a.title)+'</strong><small>'+esc(new Date(a.published_at||a.created_at).toLocaleDateString())+'</small></span><span class="student-announcement-chevron" aria-hidden="true">›</span></button>').join("")+'</div>':'<div class="student-notification-empty">You’re all caught up. New college updates will appear here.</div>';
@@ -164,7 +166,7 @@ function bindStudentNotifications(){
  };
  const openAnnouncement=async id=>{
   const announcement=studentAnnouncementsCache.find(a=>a.id===id);if(!announcement)return;
-  body.innerHTML='<div class="student-notification-detail"><button type="button" class="student-notification-back">‹ All notifications</button><h3>'+esc(announcement.title)+'</h3><small>'+esc(new Date(announcement.published_at||announcement.created_at).toLocaleString())+'</small><p>'+esc(announcement.body).replace(/\n/g,"<br>")+'</p></div>';
+  body.innerHTML='<div class="student-notification-detail"><button type="button" class="student-notification-back">‹ All notifications</button><h3>'+esc(announcement.title)+'</h3><small>'+esc(new Date(announcement.published_at||announcement.created_at).toLocaleString())+'</small><p>'+esc(announcement.body).replace(/\\n/g,"<br>")+'</p></div>';
   const back=body.querySelector(".student-notification-back");if(back)back.onclick=showList;
   if(!studentAnnouncementReadIds.has(id)){
    const {error}=await sb.from("announcement_reads").insert({announcement_id:id,student_id:session.user.id});
@@ -173,6 +175,19 @@ function bindStudentNotifications(){
   }
  };
  bell.onclick=()=>{panel.hidden=!panel.hidden;bell.setAttribute("aria-expanded",String(!panel.hidden));if(!panel.hidden)showList()};
+ if(close)close.onclick=closePanel;
+ if(!studentNotificationDismissHandlersBound){
+  document.addEventListener("pointerdown",event=>{
+   const activeWrap=$("#studentNotifications"),activePanel=$("#studentNotificationPanel"),activeBell=$("#studentNotificationBell");
+   if(activeWrap&&activePanel&&!activePanel.hidden&&!activeWrap.contains(event.target)){activePanel.hidden=true;activeBell?.setAttribute("aria-expanded","false")}
+  });
+  document.addEventListener("keydown",event=>{
+   if(event.key!=="Escape")return;
+   const activePanel=$("#studentNotificationPanel"),activeBell=$("#studentNotificationBell");
+   if(activePanel&&!activePanel.hidden){activePanel.hidden=true;activeBell?.setAttribute("aria-expanded","false");activeBell?.focus()}
+  });
+  studentNotificationDismissHandlersBound=true;
+ }
  updateCount();
 }
 
