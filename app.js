@@ -28,6 +28,114 @@ const catalog=window.ALBAYAAN_CATALOG||{};
 let session=null, profile=null, studentCourseIds=new Set(), studentEntitlementsLoaded=true, courses=Array.isArray(catalog.courses)?catalog.courses:[], packages=Array.isArray(catalog.packages)?catalog.packages:[], methods=[], currentCourse=null, currentTab="overview", currentStudentPage=1, currentAccountRequestPage=1, currentStudentSearch="", currentAccountRequestSearch="", activeCourseId=null, courseEditorRequest=0, studentAnnouncementsCache=[], studentAnnouncementReadIds=new Set(), realtimeChannel=null, realtimeIdentity=null, realtimeRefreshTimer=null, lastResumeSync=0, syncResumeHandlersInstalled=false, lang=(localStorage.getItem("albayaan-language")||"en");
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>"$"+Number(n||0).toFixed(2), date=s=>s?new Date(s).toLocaleDateString():"—";
+
+let feedbackHost=null,activeFeedbackDialog=null;
+function ensureFeedbackHost(){
+ if(feedbackHost&&document.body.contains(feedbackHost))return feedbackHost;
+ feedbackHost=document.createElement("div");
+ feedbackHost.id="appFeedbackHost";
+ feedbackHost.innerHTML='<div class="app-toast-stack" id="appToastStack" aria-live="polite" aria-relevant="additions"></div>';
+ document.body.appendChild(feedbackHost);
+ return feedbackHost;
+}
+function notify(message,type="error",duration){
+ const stack=ensureFeedbackHost().querySelector("#appToastStack");
+ const kind=["success","error","warning","info"].includes(type)?type:"info";
+ const titles={success:"Success",error:"Something went wrong",warning:"Please check",info:"Information"};
+ const card=document.createElement("section");
+ card.className="app-toast app-toast-"+kind;
+ card.setAttribute("role",kind==="error"?"alert":"status");
+ const mark=document.createElement("span");mark.className="app-toast-mark";mark.setAttribute("aria-hidden","true");mark.textContent={success:"✓",error:"!",warning:"!",info:"i"}[kind];
+ const copy=document.createElement("div");copy.className="app-toast-copy";
+ const heading=document.createElement("strong");heading.textContent=titles[kind];
+ const body=document.createElement("p");body.textContent=String(message??"");
+ const close=document.createElement("button");close.type="button";close.className="app-toast-close";close.setAttribute("aria-label","Dismiss notification");close.textContent="×";
+ const remove=()=>{if(card.parentNode)card.remove()};
+ close.addEventListener("click",remove);
+ copy.append(heading,body);card.append(mark,copy,close);stack.appendChild(card);
+ const ttl=Number.isFinite(duration)?duration:(kind==="error"?7500:kind==="warning"?6500:4200);
+ const timer=setTimeout(remove,ttl);close.addEventListener("click",()=>clearTimeout(timer),{once:true});
+ while(stack.children.length>5)stack.firstElementChild.remove();
+ return card;
+}
+function openFeedbackDialog({title,message="",confirmText="Confirm",cancelText="Cancel",danger=false,field=null,copyText=null}={}){
+ ensureFeedbackHost();
+ if(activeFeedbackDialog)activeFeedbackDialog.finish(field?null:false);
+ const previousFocus=document.activeElement;
+ const backdrop=document.createElement("div");backdrop.className="app-dialog-backdrop";
+ const panel=document.createElement("section");panel.className="app-dialog";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","appDialogTitle");panel.tabIndex=-1;
+ const head=document.createElement("div");head.className="app-dialog-head";
+ const heading=document.createElement("h2");heading.id="appDialogTitle";heading.textContent=title||"Confirm action";
+ const close=document.createElement("button");close.type="button";close.className="app-dialog-x";close.setAttribute("aria-label","Close dialog");close.textContent="×";
+ head.append(heading,close);
+ const content=document.createElement("div");content.className="app-dialog-content";
+ if(message){const paragraph=document.createElement("p");paragraph.textContent=message;content.appendChild(paragraph)}
+ let input=null,fieldError=null;
+ if(field){
+  const label=document.createElement("label");label.className="app-dialog-label";label.textContent=field.label||"Value";
+  input=document.createElement("input");input.className="app-dialog-input";input.type=field.type||"text";input.value=field.value??"";input.placeholder=field.placeholder||"";input.maxLength=field.maxLength||500;
+  if(field.required)input.required=true;
+  label.appendChild(input);content.appendChild(label);
+  fieldError=document.createElement("div");fieldError.className="app-dialog-error";fieldError.setAttribute("aria-live","polite");content.appendChild(fieldError);
+ }
+ const footer=document.createElement("div");footer.className="app-dialog-actions";
+ if(copyText!==null){
+  const copy=document.createElement("button");copy.type="button";copy.className="btn light app-dialog-copy";copy.textContent="Copy";
+  copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(String(copyText));notify("Copied to clipboard.","success")}catch{notify("Clipboard access is unavailable. Select and copy the text manually.","warning")}});
+  footer.appendChild(copy);
+ }
+ const cancel=document.createElement("button");cancel.type="button";cancel.className="btn light app-dialog-cancel";cancel.textContent=cancelText;
+ const submit=document.createElement("button");submit.type="button";submit.className="btn app-dialog-submit"+(danger?" danger":"");submit.textContent=confirmText;
+ footer.append(cancel,submit);panel.append(head,content,footer);backdrop.appendChild(panel);document.body.appendChild(backdrop);
+ let finished=false,resolveResult=()=>{};
+ const promise=new Promise(resolve=>{resolveResult=resolve});
+ const finish=value=>{
+  if(finished)return;finished=true;
+  document.removeEventListener("keydown",onKeyDown);
+  backdrop.remove();
+  if(activeFeedbackDialog?.backdrop===backdrop)activeFeedbackDialog=null;
+  if(previousFocus&&typeof previousFocus.focus==="function")previousFocus.focus();
+  resolveResult(value);
+ };
+ const onKeyDown=event=>{
+  if(event.key==="Escape"){event.preventDefault();finish(field?null:false);return}
+  if(event.key!=="Tab")return;
+  const focusable=[...panel.querySelectorAll("button:not(:disabled),input:not(:disabled)")];
+  if(!focusable.length){event.preventDefault();panel.focus();return}
+  const first=focusable[0],last=focusable[focusable.length-1];
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+ };
+ activeFeedbackDialog={backdrop,finish};
+ document.addEventListener("keydown",onKeyDown);
+ cancel.addEventListener("click",()=>finish(field?null:false));
+ close.addEventListener("click",()=>finish(field?null:false));
+ backdrop.addEventListener("click",event=>{if(event.target===backdrop)finish(field?null:false)});
+ submit.addEventListener("click",()=>{
+  if(field){
+   const value=input.value.trim();
+   if(field.required&&!value){fieldError.textContent=field.requiredMessage||"This field is required.";input.focus();return}
+   const error=field.validate?field.validate(value):"";
+   if(error){fieldError.textContent=error;input.focus();return}
+   finish(value);
+  }else finish(true);
+ });
+ if(input){input.addEventListener("input",()=>{fieldError.textContent=""});input.focus();input.select()}else cancel.focus();
+ return {promise,finish,backdrop,panel,submit,input,fieldError};
+}
+async function confirmDialog(message,options={}){
+ const dialog=openFeedbackDialog({title:options.title||"Confirm action",message,confirmText:options.confirmText||"Confirm",cancelText:options.cancelText||"Cancel",danger:!!options.danger});
+ return dialog.promise;
+}
+async function inputDialog(title,value="",options={}){
+ const dialog=openFeedbackDialog({title,message:options.message||"",confirmText:options.confirmText||"Save",cancelText:"Cancel",field:{label:options.label||"Value",value,placeholder:options.placeholder||"",required:options.required!==false,maxLength:options.maxLength||500,validate:options.validate,requiredMessage:options.requiredMessage}});
+ return dialog.promise;
+}
+async function showMessageDialog(title,message,copyText=null){
+ const dialog=openFeedbackDialog({title,message,confirmText:"Close",cancelText:"Close",copyText});
+ return dialog.promise;
+}
+
 let activeStudentPanel=null,studentPanelRequest=0,studentNotificationDismissHandlersBound=false;
 const params=()=>{let x=location.hash.slice(1).split("/");return {page:x[0]||window.ALBAYAAN_INITIAL_ROUTE||"home",slug:x.slice(1).join("/")}};
 const msg=(text,type="notice")=>'<div class="notice '+type+'">'+esc(text)+'</div>';
@@ -321,7 +429,7 @@ async function renderCourseContentAdmin(area){
  '<div id="courseEditorPanel" class="course-editor-panel" '+(activeCourseId?"":"hidden")+'></div>';
  const createToggle=$("#toggleNewCourse"),createForm=$("#newCourseForm");
  if(createToggle&&createForm)createToggle.onclick=()=>{createForm.hidden=!createForm.hidden;if(!createForm.hidden)createForm.scrollIntoView({behavior:"smooth",block:"start"})};
- if($("#cancelNewCourse"))$("#cancelNewCourse").onclick=()=>{if(createForm.dataset.dirty==="true"&&!confirm("Discard the unsaved course details?"))return;createForm.reset();createForm.dataset.dirty="false";createForm.hidden=true};
+ if($("#cancelNewCourse"))$("#cancelNewCourse").onclick=async()=>{if(createForm.dataset.dirty==="true"&&!await confirmDialog("Discard the unsaved course details?"))return;createForm.reset();createForm.dataset.dirty="false";createForm.hidden=true};
  if(createForm)createForm.addEventListener("input",()=>{createForm.dataset.dirty="true"});
  if(createForm)createForm.onsubmit=async event=>{
   event.preventDefault();
@@ -341,25 +449,25 @@ async function renderCourseContentAdmin(area){
  $$(".open-course-content").forEach(button=>button.onclick=()=>openCourseEditor(button.dataset.id));
  $$(".toggle-course-publish").forEach(button=>button.onclick=async()=>{
   const publish=button.dataset.state==="publish";
-  if(!confirm((publish?"Publish":"Unpublish")+" this course?"))return;
+  if(!await confirmDialog((publish?"Publish":"Unpublish")+" this course?"))return;
   button.disabled=true;
   try{
    const {error}=await sb.from("courses").update({is_published:publish,updated_at:new Date().toISOString()}).eq("id",button.dataset.id);
    if(error)throw error;
    await logAdminActivity(publish?"course_published":"course_unpublished","course",button.dataset.id,{});
    await refreshPublicCourses();await renderCourseContentAdmin(area);
-  }catch(error){alert(error?.message||"The course status could not be updated.");button.disabled=false}
+  }catch(error){notify(error?.message||"The course status could not be updated.");button.disabled=false}
  });
  if(activeCourseId)await openCourseEditor(activeCourseId,true);
 }
 async function openCourseEditor(courseId,restore=false){
  const panel=$("#courseEditorPanel");if(!panel)return;
  if(panel.hidden===false&&activeCourseId===courseId&&!restore){
-  if(hasUnsavedCourseChanges()&&!confirm("This course has unsaved changes. Discard them and close the editor?"))return;
+  if(hasUnsavedCourseChanges()&&!await confirmDialog("This course has unsaved changes. Discard them and close the editor?"))return;
   clearCourseEditor();return;
  }
  if(!restore&&hasUnsavedCourseChanges()){
-  if(!confirm("There are unsaved course changes. Discard them and open this course?"))return;
+  if(!await confirmDialog("There are unsaved course changes. Discard them and open this course?"))return;
   const newForm=$("#newCourseForm");if(newForm&&newForm.dataset.dirty==="true"){newForm.reset();newForm.dataset.dirty="false";newForm.hidden=true;}
  }
  activeCourseId=courseId;
@@ -376,7 +484,7 @@ async function openCourseEditor(courseId,restore=false){
  '<form id="courseEditForm" class="stack" data-dirty="false"><div class="two"><div class="field"><label>Course title</label><input name="title" required maxlength="120" value="'+esc(course.title)+'"></div><div class="field"><label>URL slug</label><input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value="'+esc(course.slug)+'"></div><div class="field"><label>Subject</label><input name="subject" required value="'+esc(course.subject||"")+'"></div><div class="field"><label>Category</label><input name="category" required value="'+esc(course.category||"")+'"></div><div class="field"><label>Level</label><select name="level" required>'+levels.map(v=>'<option value="'+esc(v)+'" '+(course.level===v?"selected":"")+'>'+esc(v)+'</option>').join("")+'</select></div><div class="field"><label>Price (USD)</label><input name="price" type="number" min="0.01" step="0.01" required value="'+esc(course.price)+'"></div><div class="field"><label>Duration</label><input name="duration_value" type="number" min="1" required value="'+esc(course.duration_value)+'"></div><div class="field"><label>Duration unit</label><select name="duration_unit"><option value="weeks" '+(course.duration_unit==="weeks"?"selected":"")+'>Weeks</option><option value="months" '+(course.duration_unit==="months"?"selected":"")+'>Months</option></select></div></div><div class="field"><label>Course description</label><textarea name="description" rows="3" required>'+esc(course.description||"")+'</textarea></div><div class="actions"><button class="btn" type="submit">Save course details</button></div><div id="courseEditorMessage" aria-live="polite"></div></form>'+
  '<div id="courseContentWorkspace" class="course-content-inline"><div class="loader" role="status">Loading lessons…</div></div></div>';
  panel.oninput=panel.onchange=event=>{const form=event.target.closest("form");if(form)form.dataset.dirty="true"};
- const close=()=>{if(hasUnsavedCourseChanges()&&!confirm("Discard unsaved course or lesson changes?"))return;clearCourseEditor()};
+ const close=async()=>{if(hasUnsavedCourseChanges()&&!await confirmDialog("Discard unsaved course or lesson changes?"))return;clearCourseEditor()};
  $("#closeCourseEditor").onclick=close;
  $("#courseEditForm").onsubmit=async event=>{
   event.preventDefault();const form=event.currentTarget,f=new FormData(form),button=form.querySelector('button[type="submit"]');
@@ -450,9 +558,9 @@ async function loadCourseContentWorkspace(courseId){
   const form=$$('.lesson-edit-form').find(x=>x.dataset.id===button.dataset.id);
   if(form)form.hidden=!form.hidden;
  });
- $$(".cancel-lesson-edit").forEach(button=>button.onclick=()=>{
+ $(".cancel-lesson-edit").forEach(button=>button.onclick=async()=>{
   const form=button.closest("form");if(!form)return;
-  if(form.dataset.dirty==="true"&&!confirm("Discard the unsaved lesson changes?"))return;
+  if(form.dataset.dirty==="true"&&!await confirmDialog("Discard the unsaved lesson changes?"))return;
   loadCourseContentWorkspace(courseId);
  });
  $$(".lesson-edit-form").forEach(form=>form.onsubmit=async event=>{
@@ -495,36 +603,36 @@ async function loadCourseContentWorkspace(courseId){
   }
  });
  $$(".view-lesson-pdf").forEach(button=>button.onclick=async()=>{
-  const tab=window.open("about:blank","_blank");if(!tab)return alert("Please allow pop-ups to open course materials.");tab.opener=null;
+  const tab=window.open("about:blank","_blank");if(!tab)return notify("Please allow pop-ups to open course materials.");tab.opener=null;
   const {data,error}=await sb.storage.from("course-materials").createSignedUrl(button.dataset.path,600);
-  if(error){tab.close();return alert(error.message)}tab.location.href=data.signedUrl;
+  if(error){tab.close();return notify(error.message)}tab.location.href=data.signedUrl;
  });
  $$(".toggle-lesson-publish").forEach(button=>button.onclick=async()=>{
   const publish=button.dataset.state==="publish";
-  if(!confirm((publish?"Publish":"Unpublish")+" this lesson?"))return;
+  if(!await confirmDialog((publish?"Publish":"Unpublish")+" this lesson?"))return;
   button.disabled=true;
   const {error}=await sb.from("lessons").update({is_published:publish,updated_at:new Date().toISOString()}).eq("id",button.dataset.id);
-  if(error){alert(error.message);button.disabled=false;return}
+  if(error){notify(error.message);button.disabled=false;return}
   await logAdminActivity(publish?"lesson_published":"lesson_unpublished","lesson",button.dataset.id,{course_id:courseId});
   await loadCourseContentWorkspace(courseId);
  });
  $$(".delete-lesson").forEach(button=>button.onclick=async()=>{
-  if(!confirm("Delete this lesson and its attached PDF or URL? This action cannot be undone."))return;
+  if(!await confirmDialog("Delete this lesson and its attached PDF or URL? This action cannot be undone."))return;
   const id=button.dataset.id;
   const {count,error:progressError}=await sb.from("lesson_progress").select("id",{count:"exact",head:true}).eq("lesson_id",id);
-  if(progressError)return alert(progressError.message);
-  if(count){alert("This lesson has existing learning records. Unpublish it instead so those records remain intact.");return}
+  if(progressError)return notify(progressError.message);
+  if(count){notify("This lesson has existing learning records. Unpublish it instead so those records remain intact.");return}
   const {data:resources,error:resourceError}=await sb.from("course_materials").select("id,file_path").eq("lesson_id",id);
-  if(resourceError)return alert(resourceError.message);
+  if(resourceError)return notify(resourceError.message);
   const paths=(resources||[]).map(item=>item.file_path).filter(Boolean);
   if(paths.length){
    const removed=await sb.storage.from("course-materials").remove(paths);
-   if(removed.error)return alert("The attached PDF could not be removed: "+removed.error.message);
+   if(removed.error)return notify("The attached PDF could not be removed: "+removed.error.message);
   }
   const {error:materialDeleteError}=await sb.from("course_materials").delete().eq("lesson_id",id);
-  if(materialDeleteError)return alert(materialDeleteError.message);
+  if(materialDeleteError)return notify(materialDeleteError.message);
   const {error}=await sb.from("lessons").delete().eq("id",id);
-  if(error)return alert(error.message);
+  if(error)return notify(error.message);
   await logAdminActivity("lesson_deleted","lesson",id,{course_id:courseId,title:lessonRows.find(item=>item.id===id)?.title||""});
   await loadCourseContentWorkspace(courseId);
  });
@@ -647,7 +755,7 @@ async function renderAnnouncementsAdmin(area){
  });
  $$(".announcement-toggle").forEach(button=>button.onclick=async()=>{
   const publish=button.dataset.state==="publish",id=button.dataset.id;
-  if(!confirm((publish?"Publish":"Unpublish")+" this announcement?"))return;
+  if(!await confirmDialog((publish?"Publish":"Unpublish")+" this announcement?"))return;
   button.disabled=true;
   try{
    const announcement=data.find(item=>item.id===id);
@@ -657,10 +765,10 @@ async function renderAnnouncementsAdmin(area){
    if(updateError)throw updateError;
    await logAdminActivity(publish?"announcement_published":"announcement_unpublished","announcement",id,{title:announcement?.title||""});
    await renderAnnouncementsAdmin(area);
-  }catch(error){alert(error?.message||"The announcement status could not be changed.");button.disabled=false}
+  }catch(error){notify(error?.message||"The announcement status could not be changed.");button.disabled=false}
  });
  $$(".announcement-delete").forEach(button=>button.onclick=async()=>{
-  if(!confirm("Delete this announcement? Students will no longer see it."))return;
+  if(!await confirmDialog("Delete this announcement? Students will no longer see it."))return;
   const id=button.dataset.id,title=data.find(item=>item.id===id)?.title||"";
   button.disabled=true;
   try{
@@ -668,7 +776,7 @@ async function renderAnnouncementsAdmin(area){
    if(deleteError)throw deleteError;
    await logAdminActivity("announcement_deleted","announcement",id,{title});
    await renderAnnouncementsAdmin(area);
-  }catch(error){alert(error?.message||"The announcement could not be deleted.");button.disabled=false}
+  }catch(error){notify(error?.message||"The announcement could not be deleted.");button.disabled=false}
  });
 }
 async function renderActivityHistory(area){
@@ -717,12 +825,12 @@ if(page==="login"||page==="register")$("#authForm").onsubmit=async e=>{
 if(page==="reset"&&$("#newPasswordForm"))$("#newPasswordForm").onsubmit=async e=>{e.preventDefault();try{await ensureSupabase();const f=new FormData(e.currentTarget),password=f.get("password");if(password!==f.get("confirm"))return setMessage("newPasswordMsg","Passwords do not match.","error");const {error}=await sb.auth.updateUser({password});if(error)return setMessage("newPasswordMsg",error.message,"error");setMessage("newPasswordMsg","Password updated. You can now sign in with your new password.","success");setTimeout(()=>go("dashboard"),1200)}catch(error){setMessage("newPasswordMsg",error.message,"error")}};
 if(page==="checkout")$("#payForm").onsubmit=submitPayment;
 if(page==="dashboard")bindStudentNotifications();
-if(page==="learn"){$$(".material").forEach(b=>b.onclick=async()=>{const tab=window.open("about:blank","_blank");if(!tab)return alert("Please allow pop-ups to open course materials.");tab.opener=null;const {data,error}=await sb.storage.from("course-materials").createSignedUrl(b.dataset.path,600);if(error){tab.close();return alert(error.message)}tab.location.href=data.signedUrl})}
+if(page==="learn"){$$(".material").forEach(b=>b.onclick=async()=>{const tab=window.open("about:blank","_blank");if(!tab)return notify("Please allow pop-ups to open course materials.");tab.opener=null;const {data,error}=await sb.storage.from("course-materials").createSignedUrl(b.dataset.path,600);if(error){tab.close();return notify(error.message)}tab.location.href=data.signedUrl})}
 if(page==="bootstrap")$("#bootstrapForm").onsubmit=async e=>{e.preventDefault();const code=new FormData(e.currentTarget).get("code");const {error}=await sb.rpc("bootstrap_first_admin",{p_code:code});if(error)setMessage("bootstrapMsg",error.message,"error");else{await identify();setMessage("bootstrapMsg","First administrator activated. Bootstrap is permanently locked.","success");setTimeout(()=>go("admin"),900)}};
-if(page==="admin"){$$(".admin-nav-btn, .admin-quick-link").forEach(b=>b.onclick=()=>{
+if(page==="admin"){$(".admin-nav-btn, .admin-quick-link").forEach(b=>b.onclick=async()=>{
  const nextTab=b.dataset.tab;
  if(!nextTab||nextTab===currentTab)return;
- if(currentTab==="course-content"&&hasUnsavedCourseChanges()&&!confirm("The open course has unsaved changes. Discard them and leave Course Content?"))return;
+ if(currentTab==="course-content"&&hasUnsavedCourseChanges()&&!await confirmDialog("The open course has unsaved changes. Discard them and leave Course Content?"))return;
  if(currentTab==="course-content")clearCourseEditor();
  currentTab=nextTab;
  if(nextTab==="students"){currentStudentPage=1}
@@ -780,11 +888,11 @@ async function submitPayment(e){
 }
 async function changePassword(e){e.preventDefault();const p=new FormData(e.currentTarget).get("password");const {error}=await sb.auth.updateUser({password:p});setMessage("passwordMsg",error?.message||"Your password has been updated.","success")}
 function bindAdmin(){
-$$(".proof").forEach(b=>b.onclick=async()=>{const {data,error}=await sb.storage.from("payment-proofs").createSignedUrl(b.dataset.path,600);if(error)return alert(error.message);window.open(data.signedUrl,"_blank","noopener")});
-$$(".delete-proof").forEach(b=>b.onclick=async()=>{if(!confirm("Permanently delete this payment screenshot? The payment record and review history will remain."))return;const label=b.textContent;b.disabled=true;b.setAttribute("aria-busy","true");b.innerHTML='<span class="inline-spinner" aria-hidden="true"></span>Deleting…';try{const result=await adminAction("delete_payment_proof",{payment_request_id:b.dataset.id});if(result.error)throw new Error(result.error);await loadAdmin()}catch(error){alert(error.message||"The payment screenshot could not be deleted.");b.disabled=false;b.removeAttribute("aria-busy");b.textContent=label}});
+$$(".proof").forEach(b=>b.onclick=async()=>{const {data,error}=await sb.storage.from("payment-proofs").createSignedUrl(b.dataset.path,600);if(error)return notify(error.message);window.open(data.signedUrl,"_blank","noopener")});
+$$(".delete-proof").forEach(b=>b.onclick=async()=>{if(!await confirmDialog("Permanently delete this payment screenshot? The payment record and review history will remain."))return;const label=b.textContent;b.disabled=true;b.setAttribute("aria-busy","true");b.innerHTML='<span class="inline-spinner" aria-hidden="true"></span>Deleting…';try{const result=await adminAction("delete_payment_proof",{payment_request_id:b.dataset.id});if(result.error)throw new Error(result.error);await loadAdmin()}catch(error){notify(error.message||"The payment screenshot could not be deleted.");b.disabled=false;b.removeAttribute("aria-busy");b.textContent=label}});
 
-$$(".approve").forEach(b=>b.onclick=async()=>{if(!confirm("Confirm the payment against the transaction record?"))return;const {error}=await sb.rpc("approve_payment_request",{p_request_id:b.dataset.id,p_note:null});if(error)alert(error.message);else await render()});
-$$(".reject").forEach(b=>b.onclick=async()=>{const note=prompt("Reason for rejection (optional):");if(note===null)return;const {error}=await sb.rpc("reject_payment_request",{p_request_id:b.dataset.id,p_note:note});if(error)alert(error.message);else await render()});
+$$(".approve").forEach(b=>b.onclick=async()=>{if(!await confirmDialog("Confirm the payment against the transaction record?"))return;const {error}=await sb.rpc("approve_payment_request",{p_request_id:b.dataset.id,p_note:null});if(error)notify(error.message);else await render()});
+$$(".reject").forEach(b=>b.onclick=async()=>{const note=await inputDialog("Reject payment","",{label:"Reason for rejection",message:"The student will see this explanation in their payment history.",placeholder:"Explain why the payment was rejected.",required:true,maxLength:500});if(note===null)return;const {error}=await sb.rpc("reject_payment_request",{p_request_id:b.dataset.id,p_note:note});if(error)notify(error.message);else await render()});
 if($("#sectionForm"))$("#sectionForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const {error}=await sb.from("course_sections").insert({course_id:f.get("course_id"),title:f.get("title"),display_order:0,is_published:true});setMessage("sectionMsg",error?.message||"Section created.","success");await fillContentSelects()};
 if($("#lessonForm"))$("#lessonForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const {data:section}=await sb.from("course_sections").select("course_id").eq("id",f.get("section_id")).single();const {error}=await sb.from("lessons").insert({course_id:section.course_id,section_id:f.get("section_id"),title:f.get("title"),description:f.get("description"),video_provider:f.get("video_url")?"youtube":null,video_url:f.get("video_url")||null,is_published:true});setMessage("lessonMsg",error?.message||"Lesson created.","success");await fillContentSelects()};
 if($("#materialForm"))$("#materialForm").onsubmit=async e=>{
@@ -817,12 +925,12 @@ if($("#materialForm"))$("#materialForm").onsubmit=async e=>{
   setMessage("materialMsg",error?.message||"The material could not be uploaded. Please retry.","error");
  }finally{if(submit)submit.disabled=false;}
 };
-$$(".approve-student").forEach(b=>b.onclick=async()=>{if(!confirm("Approve this student account?"))return;const r=await adminAction("approve_student",{user_id:b.dataset.id});if(r.error)alert(r.error);else await loadAdmin()});
-$$(".reject-student").forEach(b=>b.onclick=async()=>{if(!confirm("Reject this registration? The student will not be able to sign in."))return;const r=await adminAction("reject_student",{user_id:b.dataset.id});if(r.error)alert(r.error);else await loadAdmin()});
-$$(".edit-user").forEach(b=>b.onclick=async()=>{const name=prompt("Student full name:",b.dataset.name||"");if(name===null)return;const username=prompt("Student username:",b.dataset.username||"");if(username===null)return;const r=await adminAction("update_student",{user_id:b.dataset.id,full_name:name,username});if(r.error)alert(r.error);else{setMessage("studentMsg","Student details updated.","success");await loadAdmin()}});
-$$(".reset-user").forEach(b=>b.onclick=async()=>{if(!confirm("Generate a temporary password for this student?"))return;const r=await adminAction("reset_student_password",{user_id:b.dataset.id});if(r.error)return alert(r.error);alert("Temporary password for this student:\n\n"+r.temporary_password+"\n\nCopy it now and share it securely. The student should change it after signing in.")});
-$$(".delete-user").forEach(b=>b.onclick=async()=>{if(!confirm("Permanently delete this student account? This is only possible when the student has no payment or course records. Otherwise suspend the account."))return;const r=await adminAction("delete_student",{user_id:b.dataset.id});if(r.error)alert(r.error);else await loadAdmin()});
-$$(".suspend-user").forEach(b=>b.onclick=async()=>{if(!confirm((b.dataset.state==="suspend"?"Suspend":"Restore")+" this student account?"))return;const r=await adminAction(b.dataset.state+"_user",{user_id:b.dataset.id});if(r.error)alert(r.error);else await loadAdmin()});
+$$(".approve-student").forEach(b=>b.onclick=async()=>{if(!await confirmDialog("Approve this student account?"))return;const r=await adminAction("approve_student",{user_id:b.dataset.id});if(r.error)notify(r.error);else await loadAdmin()});
+$$(".reject-student").forEach(b=>b.onclick=async()=>{if(!await confirmDialog("Reject this registration? The student will not be able to sign in."))return;const r=await adminAction("reject_student",{user_id:b.dataset.id});if(r.error)notify(r.error);else await loadAdmin()});
+$$(".edit-user").forEach(b=>b.onclick=async()=>{const name=await inputDialog("Edit student name",b.dataset.name||"",{label:"Full name",required:true,maxLength:100,validate:value=>value.length<2?"Enter at least 2 characters.":""});if(name===null)return;const username=await inputDialog("Edit student username",b.dataset.username||"",{label:"Username",required:true,maxLength:24,validate:value=>/^[a-z0-9_]{3,24}$/i.test(value)?"":"Use 3–24 letters, numbers or underscores."});if(username===null)return;const r=await adminAction("update_student",{user_id:b.dataset.id,full_name:name,username});if(r.error)notify(r.error);else{setMessage("studentMsg","Student details updated.","success");await loadAdmin()}});
+$$(".reset-user").forEach(b=>b.onclick=async()=>{if(!await confirmDialog("Generate a temporary password for this student?"))return;const r=await adminAction("reset_student_password",{user_id:b.dataset.id});if(r.error)return notify(r.error);notify("Temporary password for this student:\n\n"+r.temporary_password+"\n\nCopy it now and share it securely. The student should change it after signing in.")});
+$$(".delete-user").forEach(b=>b.onclick=async()=>{if(!await confirmDialog("Permanently delete this student account? This is only possible when the student has no payment or course records. Otherwise suspend the account."))return;const r=await adminAction("delete_student",{user_id:b.dataset.id});if(r.error)notify(r.error);else await loadAdmin()});
+$$(".suspend-user").forEach(b=>b.onclick=async()=>{if(!await confirmDialog((b.dataset.state==="suspend"?"Suspend":"Restore")+" this student account?"))return;const r=await adminAction(b.dataset.state+"_user",{user_id:b.dataset.id});if(r.error)notify(r.error);else await loadAdmin()});
 $$(".access-user").forEach(button=>button.onclick=async()=>{
  const {panel,request}=activateStudentPanel("grant","Loading available courses…");if(!panel)return;
  const [{data:existing,error:existingError},{data:allCourses,error:courseError}]=await Promise.all([sb.from("course_entitlements").select("course_id,status,expires_at").eq("student_id",button.dataset.id),sb.from("courses").select("id,title,subject,level,price,is_published").order("display_order")]);
@@ -847,25 +955,25 @@ $$(".view-access").forEach(b=>b.onclick=async()=>{
  panel.innerHTML='<div class="panel"><div class="admin-card-heading"><div><span class="eyebrow">STUDENT ACCESS</span><h3>Manage course access</h3><p class="muted">Review and revoke this student’s existing course permissions.</p></div><button type="button" class="btn light small" id="closeAccessPanel">Close</button></div>'+(data?.length?'<div class="tablewrap"><table class="table"><thead><tr><th>Course</th><th>Status</th><th>Access</th><th>Action</th></tr></thead><tbody>'+data.map(e=>'<tr><td>'+esc(courses.find(c=>c.id===e.course_id)?.title||"Course")+'</td><td><span class="pill '+(e.status==="active"?"active":"revoked")+'">'+esc(e.status)+'</span></td><td>Permanent</td><td>'+(e.status==="active"?'<button class="btn danger small revoke-access" data-id="'+e.id+'">Revoke</button>':'—')+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">No course access records.</div>')+'</div>';
  $("#closeAccessPanel").onclick=closeStudentPanels;
  $$(".revoke-access").forEach(rb=>rb.onclick=async()=>{
-  if(!confirm("Revoke this student's access to this course?"))return;
+  if(!await confirmDialog("Revoke this student's access to this course?"))return;
   const {error:revokeError}=await sb.from("course_entitlements").update({status:"revoked",revoked_at:new Date().toISOString()}).eq("id",rb.dataset.id);
   if(revokeError)setMessage("studentMsg",revokeError.message,"error");
   else if(isStudentPanelCurrent("access",request))b.click();
  });
 });
 
-$$(".save-package").forEach(b=>b.onclick=async()=>{const id=b.dataset.id,select=$('.package-courses[data-id="'+id+'"]'),chosen=[...select.selectedOptions].map(x=>x.value),name=$('.package-name[data-id="'+id+'"]').value.trim(),price=Number($('.package-price[data-id="'+id+'"]').value),description=$('.package-description[data-id="'+id+'"]').value.trim();if(!name||!Number.isFinite(price)||price<=0)return alert("Enter a valid package name and price.");const update=await sb.from("packages").update({name,price,description,updated_at:new Date().toISOString()}).eq("id",id);if(update.error)return alert(update.error.message);const del=await sb.from("package_courses").delete().eq("package_id",id);if(del.error)return alert(del.error.message);if(chosen.length){const ins=await sb.from("package_courses").insert(chosen.map(course_id=>({package_id:id,course_id})));if(ins.error)return alert(ins.error.message)}await logAdminActivity("package_updated","package",id,{name,price,course_count:chosen.length});await refreshPublicPackages();await loadAdmin()});
+$$(".save-package").forEach(b=>b.onclick=async()=>{const id=b.dataset.id,select=$('.package-courses[data-id="'+id+'"]'),chosen=[...select.selectedOptions].map(x=>x.value),name=$('.package-name[data-id="'+id+'"]').value.trim(),price=Number($('.package-price[data-id="'+id+'"]').value),description=$('.package-description[data-id="'+id+'"]').value.trim();if(!name||!Number.isFinite(price)||price<=0)return notify("Enter a valid package name and price.");const update=await sb.from("packages").update({name,price,description,updated_at:new Date().toISOString()}).eq("id",id);if(update.error)return notify(update.error.message);const del=await sb.from("package_courses").delete().eq("package_id",id);if(del.error)return notify(del.error.message);if(chosen.length){const ins=await sb.from("package_courses").insert(chosen.map(course_id=>({package_id:id,course_id})));if(ins.error)return notify(ins.error.message)}await logAdminActivity("package_updated","package",id,{name,price,course_count:chosen.length});await refreshPublicPackages();await loadAdmin()});
 if($("#saveMethods"))$("#saveMethods").onclick=async()=>{let error=null;for(const input of $$(".method-number")){const r=await sb.from("payment_methods").update({account_reference:input.value}).eq("id",input.dataset.id);if(r.error)error=r.error}if(!error)await logAdminActivity("payment_methods_updated","payment_method",null,{updated_count:$(".method-number").length});setMessage("settingsMsg",error?.message||"Payment methods updated.","success");await loadPaymentMethods()};
 
 if($("#courseCreateForm"))$("#courseCreateForm").onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,f=new FormData(form),payload={title:String(f.get("title")).trim(),slug:String(f.get("slug")).trim().toLowerCase(),subject:String(f.get("subject")).trim(),category:String(f.get("category")).trim(),level:String(f.get("level")),price:Number(f.get("price")),duration_value:Number(f.get("duration_value")),duration_unit:String(f.get("duration_unit")),lesson_count:Number(f.get("lesson_count")||0),display_order:Number(f.get("display_order")||0),description:String(f.get("description")).trim(),is_published:true};if(!payload.title||!payload.slug||!Number.isFinite(payload.price)||payload.price<=0||!Number.isFinite(payload.duration_value)||payload.duration_value<1)return setMessage("courseCreateMsg","Check the course title, slug, price and duration.","error");const button=form.querySelector('button[type="submit"]');button.disabled=true;try{const {error}=await sb.from("courses").insert(payload);if(error)throw error;await refreshPublicCourses();await loadAdmin();const a=$("#adminArea");if(a)a.insertAdjacentHTML("afterbegin",msg("Course created and published. Open it to add levels and lessons.","success"))}catch(error){setMessage("courseCreateMsg",error?.message||"Course creation failed.","error");button.disabled=false}};
 $$(".edit-course").forEach(button=>button.onclick=()=>openCourseEditor(button.dataset.id));
 
 
-$$(".toggle-course").forEach(button=>button.onclick=async()=>{const publish=button.dataset.state==="publish";if(!confirm((publish?"Publish":"Unpublish")+" this course?"))return;const {error}=await sb.from("courses").update({is_published:publish,updated_at:new Date().toISOString()}).eq("id",button.dataset.id);if(error)alert(error.message);else{await refreshPublicCourses();await loadAdmin()}});
+$$(".toggle-course").forEach(button=>button.onclick=async()=>{const publish=button.dataset.state==="publish";if(!await confirmDialog((publish?"Publish":"Unpublish")+" this course?"))return;const {error}=await sb.from("courses").update({is_published:publish,updated_at:new Date().toISOString()}).eq("id",button.dataset.id);if(error)notify(error.message);else{await refreshPublicCourses();await loadAdmin()}});
 if($("#siteContentForm"))$("#siteContentForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget),payload={};for(const key of ["hero_title_en","hero_title_so","hero_subtitle_en","hero_subtitle_so","hero_description_en","hero_description_so","intro_title_en","intro_title_so","intro_description_en","intro_description_so"])payload[key]=String(f.get(key)||"").trim();payload.updated_at=new Date().toISOString();const {error}=await sb.from("site_content").update(payload).eq("id",true);if(!error)await logAdminActivity("homepage_content_updated","site_content",null,{});setMessage("siteContentMsg",error?.message||"Homepage content updated.",error?"error":"success")};
 if($("#adminPassword"))$("#adminPassword").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget),p=f.get("password");if(p!==f.get("confirm"))return setMessage("adminPassMsg","Passwords do not match.","error");const {error}=await sb.auth.updateUser({password:p});setMessage("adminPassMsg",error?.message||"Administrator password updated.","success")};
 }
-$("#year").textContent=new Date().getFullYear();const menuButton=$("#menu"),mainLinks=$("#links");menuButton.onclick=()=>{const open=!mainLinks.classList.contains("open");mainLinks.classList.toggle("open",open);menuButton.setAttribute("aria-expanded",String(open))};$("#logoutBtn").onclick=async()=>{try{await ensureSupabase();const {error}=await sb.auth.signOut();if(error)return alert(error.message);session=null;profile=null;location.assign("index.html");}catch(error){alert(error.message)}};$("#language").onclick=()=>{lang=lang==="en"?"so":"en";localStorage.setItem("albayaan-language",lang);render()};
+$("#year").textContent=new Date().getFullYear();const menuButton=$("#menu"),mainLinks=$("#links");menuButton.onclick=()=>{const open=!mainLinks.classList.contains("open");mainLinks.classList.toggle("open",open);menuButton.setAttribute("aria-expanded",String(open))};$("#logoutBtn").onclick=async()=>{try{await ensureSupabase();const {error}=await sb.auth.signOut();if(error)return notify(error.message);session=null;profile=null;location.assign("index.html");}catch(error){notify(error.message)}};$("#language").onclick=()=>{lang=lang==="en"?"so":"en";localStorage.setItem("albayaan-language",lang);render()};
 mainLinks.addEventListener("click",event=>{const link=event.target.closest("a[href]");if(!link)return;event.preventDefault();mainLinks.classList.remove("open");menuButton.setAttribute("aria-expanded","false");location.assign(link.href)});
 function showRenderError(error){console.error("Page render failed",error);app.innerHTML=shell("Unable to load","",msg(error?.message||"The page could not be loaded. Please retry.","error")+'<button class="btn small" id="retryPageRender" type="button">Try again</button>');const retry=$("#retryPageRender");if(retry)retry.onclick=()=>render().catch(showRenderError)}window.addEventListener("hashchange",()=>render().catch(showRenderError));window.addEventListener("pageshow",()=>{if(params().page==="admin")scrollAdminToTop()});render().catch(showRenderError);
 })();
