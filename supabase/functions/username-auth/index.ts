@@ -104,15 +104,30 @@ Deno.serve(async (req: Request) => {
 
     if (action === "login") {
       const { data: profile, error: profileError } = await admin.from("profiles")
-        .select("id, email, account_status, role").eq("username", username).maybeSingle();
+        .select("id, email, account_status, account_review_note").eq("username", username).maybeSingle();
       if (profileError) throw profileError;
-      if (!profile || profile.account_status !== "approved") {
-        return json({ error: "We could not sign you in. Check your username and password, or contact the college if your account is awaiting approval." }, 401);
-      }
       const password = String(body.password ?? "");
-      if (!password || password.length > 128) return json({ error: "Invalid username or password." }, 401);
+      if (!profile || !password || password.length > 128) {
+        return json({ error: "Invalid username or password." }, 401);
+      }
+
+      // Verify the password before disclosing a rejection note. A username alone
+      // must not reveal private account-review information.
       const { data, error } = await publicClient.auth.signInWithPassword({ email: profile.email, password });
       if (error || !data.session) return json({ error: "Invalid username or password." }, 401);
+
+      if (profile.account_status === "rejected") {
+        const note = String(profile.account_review_note ?? "").trim();
+        return json({
+          error: note
+            ? "Your registration was not approved. Reason: " + note
+            : "Your registration was not approved. Please contact the college administrator.",
+        }, 403);
+      }
+      if (profile.account_status !== "approved") {
+        return json({ error: "Your account is awaiting college approval. Please try again after the college reviews it." }, 403);
+      }
+
       return json({
         success: true,
         access_token: data.session.access_token,
