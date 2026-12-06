@@ -84,9 +84,11 @@ function openFeedbackDialog({title,message="",confirmText="Confirm",cancelText="
   copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(String(copyText));notify("Copied to clipboard.","success")}catch{notify("Clipboard access is unavailable. Select and copy the text manually.","warning")}});
   footer.appendChild(copy);
  }
- const cancel=document.createElement("button");cancel.type="button";cancel.className="btn light app-dialog-cancel";cancel.textContent=cancelText;
+ const cancel=cancelText===null?null:document.createElement("button");
+ if(cancel){cancel.type="button";cancel.className="btn light app-dialog-cancel";cancel.textContent=cancelText;}
  const submit=document.createElement("button");submit.type="button";submit.className="btn app-dialog-submit"+(danger?" danger":"");submit.textContent=confirmText;
- footer.append(cancel,submit);panel.append(head,content,footer);backdrop.appendChild(panel);document.body.appendChild(backdrop);
+ if(cancel)footer.appendChild(cancel);
+ footer.appendChild(submit);panel.append(head,content,footer);backdrop.appendChild(panel);document.body.appendChild(backdrop);
  let finished=false,resolveResult=()=>{};
  const promise=new Promise(resolve=>{resolveResult=resolve});
  const finish=value=>{
@@ -108,7 +110,7 @@ function openFeedbackDialog({title,message="",confirmText="Confirm",cancelText="
  };
  activeFeedbackDialog={backdrop,finish};
  document.addEventListener("keydown",onKeyDown);
- cancel.addEventListener("click",()=>finish(field?null:false));
+ if(cancel)cancel.addEventListener("click",()=>finish(field?null:false));
  close.addEventListener("click",()=>finish(field?null:false));
  backdrop.addEventListener("click",event=>{if(event.target===backdrop)finish(field?null:false)});
  submit.addEventListener("click",()=>{
@@ -120,7 +122,7 @@ function openFeedbackDialog({title,message="",confirmText="Confirm",cancelText="
    finish(value);
   }else finish(true);
  });
- if(input){input.addEventListener("input",()=>{fieldError.textContent=""});input.focus();input.select()}else cancel.focus();
+ if(input){input.addEventListener("input",()=>{fieldError.textContent=""});input.focus();input.select()}else (cancel||submit).focus();
  return {promise,finish,backdrop,panel,submit,input,fieldError};
 }
 async function confirmDialog(message,options={}){
@@ -137,7 +139,7 @@ async function inputDialog(title,value="",options={}){
  return dialog.promise;
 }
 async function showMessageDialog(title,message,copyText=null){
- const dialog=openFeedbackDialog({title,message,confirmText:"Close",cancelText:"Close",copyText});
+ const dialog=openFeedbackDialog({title,message,confirmText:"Close",cancelText:null,copyText});
  return dialog.promise;
 }
 
