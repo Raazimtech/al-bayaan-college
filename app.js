@@ -588,8 +588,9 @@ async function loadCourseContentWorkspace(courseId){
   if(levelRows.some(level=>level.title.trim().toLowerCase()===title.toLowerCase()))return setMessage("newLevelMessage","A level with this name already exists in the course.","error");
   button.disabled=true;
   try{
-   const {error}=await sb.from("course_sections").insert({course_id:courseId,title,display_order:levelRows.length,is_published:true});
+   const {data:created,error}=await sb.from("course_sections").insert({course_id:courseId,title,display_order:levelRows.length,is_published:true}).select("id").single();
    if(error)throw error;
+   await logAdminActivity("level_created","level",created.id,{course_id:courseId,title});
    await loadCourseContentWorkspace(courseId);
   }catch(error){setMessage("newLevelMessage",error?.message||"The level could not be created.","error");button.disabled=false}
  };
@@ -610,6 +611,7 @@ async function loadCourseContentWorkspace(courseId){
   button.disabled=true;
   const {error}=await sb.from("course_sections").update({title,updated_at:new Date().toISOString()}).eq("id",id).eq("course_id",courseId);
   if(error){form.querySelector(".level-edit-message").innerHTML=msg(error.message,"error");button.disabled=false;return}
+  await logAdminActivity("level_updated","level",id,{course_id:courseId,title});
   await loadCourseContentWorkspace(courseId);
  });
  $$(".move-level").forEach(button=>button.onclick=async()=>{
@@ -621,17 +623,19 @@ async function loadCourseContentWorkspace(courseId){
    const {error}=await sb.from("course_sections").update({display_order:i,updated_at:new Date().toISOString()}).eq("id",ordered[i].id).eq("course_id",courseId);
    if(error){notify("Level order could not be fully updated: "+error.message);await loadCourseContentWorkspace(courseId);return}
   }
+  await logAdminActivity("level_reordered","level",moved.id,{course_id:courseId,display_order:next});
   await loadCourseContentWorkspace(courseId);
  });
- $$(".toggle-level-publish").forEach(button=>button.onclick=async()=>{
+ $(".toggle-level-publish").forEach(button=>button.onclick=async()=>{
   const publish=button.dataset.state==="publish",word=publish?"Publish":"Unpublish";
   if(!await confirmDialog(word+" this level? Its lessons will only appear to students while the level is published."))return;
   button.disabled=true;
   const {error}=await sb.from("course_sections").update({is_published:publish,updated_at:new Date().toISOString()}).eq("id",button.dataset.id).eq("course_id",courseId);
   if(error){notify(error.message);button.disabled=false;return}
+  await logAdminActivity(publish?"level_published":"level_unpublished","level",button.dataset.id,{course_id:courseId});
   await loadCourseContentWorkspace(courseId);
  });
- $$(".delete-level").forEach(button=>button.onclick=async()=>{
+ $(".delete-level").forEach(button=>button.onclick=async()=>{
   const id=button.dataset.id,level=levelRows.find(item=>item.id===id);if(!level)return;
   const {count,error:countError}=await sb.from("lessons").select("id",{count:"exact",head:true}).eq("section_id",id);
   if(countError){notify(countError.message);return}
@@ -640,9 +644,10 @@ async function loadCourseContentWorkspace(courseId){
   button.disabled=true;
   const {error}=await sb.from("course_sections").delete().eq("id",id).eq("course_id",courseId);
   if(error){notify(error.message);button.disabled=false;return}
+  await logAdminActivity("level_deleted","level",id,{course_id:courseId,title:level.title});
   await loadCourseContentWorkspace(courseId);
  });
- $$(".move-lesson").forEach(button=>button.onclick=async()=>{
+ $(".move-lesson").forEach(button=>button.onclick=async()=>{
   const groupId=button.dataset.group||"",rows=lessonRows.filter(lesson=>(lesson.section_id||"")===groupId).sort((a,b)=>a.display_order-b.display_order);
   const index=rows.findIndex(lesson=>lesson.id===button.dataset.id),next=index+Number(button.dataset.direction);
   if(index<0||next<0||next>=rows.length)return;
@@ -652,6 +657,7 @@ async function loadCourseContentWorkspace(courseId){
    const {error}=await sb.from("lessons").update({display_order:i,updated_at:new Date().toISOString()}).eq("id",ordered[i].id).eq("course_id",courseId);
    if(error){notify("Lesson order could not be fully updated: "+error.message);await loadCourseContentWorkspace(courseId);return}
   }
+  await logAdminActivity("lesson_reordered","lesson",moved.id,{course_id:courseId,section_id:groupId||null,display_order:next});
   await loadCourseContentWorkspace(courseId);
  });
  const newForm=$("#newLessonForm");
