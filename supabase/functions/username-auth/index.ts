@@ -30,14 +30,14 @@ Deno.serve(async (req: Request) => {
     const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("cf-connecting-ip") || "unknown";
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(forwarded));
   const ipHash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
-  const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
   const limit = action === "register" ? 4 : action === "bootstrap_admin" ? 3 : 10;
-  const { count, error: rateError } = await admin.from("username_auth_rate_limits")
-    .select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).eq("action", action).gte("created_at", since);
+  const { data: rateAllowed, error: rateError } = await admin.rpc("consume_username_auth_rate_limit", {
+    p_ip_hash: ipHash,
+    p_action: action,
+    p_limit: limit,
+  });
   if (rateError) throw rateError;
-  if ((count ?? 0) >= limit) return json({ error: "Too many attempts. Please wait 15 minutes and try again." }, 429);
-  const { error: rateInsertError } = await admin.from("username_auth_rate_limits").insert({ ip_hash: ipHash, action });
-  if (rateInsertError) throw rateInsertError;
+  if (rateAllowed !== true) return json({ error: "Too many attempts. Please wait 15 minutes and try again." }, 429);
     const publicClient = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
 
     const username = String(body.username ?? "").trim().toLowerCase();
