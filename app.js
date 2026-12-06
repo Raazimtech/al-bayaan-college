@@ -466,7 +466,7 @@ async function renderCourseContentAdmin(area){
  if(createForm)createForm.onsubmit=async event=>{
   event.preventDefault();
   const form=event.currentTarget,f=new FormData(form),button=form.querySelector('button[type="submit"]');
-  const payload={title:String(f.get("title")||"").trim(),slug:String(f.get("slug")||"").trim().toLowerCase(),subject:String(f.get("subject")||"").trim(),category:String(f.get("category")||"").trim(),level:String(f.get("level")||"Beginner"),price:Number(f.get("price")),duration_value:Number(f.get("duration_value")),duration_unit:String(f.get("duration_unit")||"weeks"),lesson_count:0,display_order:Number(f.get("display_order")||0),description:String(f.get("description")||"").trim(),is_published:true};
+  const payload={title:String(f.get("title")||"").trim(),slug:String(f.get("slug")||"").trim().toLowerCase(),subject:String(f.get("subject")||"").trim(),category:String(f.get("category")||"").trim(),level:String(f.get("level")||"Beginner"),price:Number(f.get("price")),duration_value:Number(f.get("duration_value")),duration_unit:String(f.get("duration_unit")||"weeks"),lesson_count:0,display_order:Number(f.get("display_order")||0),description:String(f.get("description")||"").trim(),is_published:false};
   if(!payload.title||!payload.slug||!payload.subject||!payload.category||!Number.isFinite(payload.price)||payload.price<=0||!Number.isFinite(payload.duration_value)||payload.duration_value<1){setMessage("courseCreateMsg","Check the course title, slug, subject, category, price and duration.","error");return}
   button.disabled=true;
   try{
@@ -476,6 +476,7 @@ async function renderCourseContentAdmin(area){
    activeCourseId=created.id;
    await refreshPublicCourses();
    await renderCourseContentAdmin(area);
+   notify("Course created as a draft. Add levels and lessons, then publish it when ready.","success");
   }catch(error){setMessage("courseCreateMsg",error?.message||"Course creation failed.","error");button.disabled=false}
  };
  $$(".open-course-content").forEach(button=>button.onclick=()=>openCourseEditor(button.dataset.id));
