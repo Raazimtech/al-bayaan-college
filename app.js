@@ -332,14 +332,23 @@ async function learn(slug){
  const {data:access,error:accessError}=await sb.from("course_entitlements").select("id").eq("student_id",session.user.id).eq("course_id",course.id).eq("status","active").or("expires_at.is.null,expires_at.gt."+new Date().toISOString()).limit(1);
  if(accessError)throw accessError;
  if(profile?.role!=="admin"&&!access?.length)return shell("Course access required","You do not currently have approved access to this course.",'<a class="btn" href="dashboard.html">Back to dashboard</a>');
- const {data:lessons,error:lessonError}=await sb.from("lessons")
-  .select("id,title,description,video_url,display_order,is_published,course_materials!course_materials_lesson_id_fkey(id,title,file_path,file_type,material_url)")
-  .eq("course_id",course.id).eq("is_published",true).order("display_order");
- if(lessonError)throw lessonError;
- const lessonHtml=(lessons||[]).map(lesson=>'<article class="student-lesson"><div class="student-lesson-heading"><span class="student-lesson-number">LESSON</span><h3>'+esc(lesson.title)+'</h3></div>'+(lesson.description?'<p class="muted lesson-copy">'+esc(lesson.description)+'</p>':"")+(lesson.video_url?'<iframe class="video" src="'+esc(youtubeEmbed(lesson.video_url))+'" title="'+esc(lesson.title)+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>':"")+
-  ((lesson.course_materials||[]).length?'<div class="student-lesson-materials">'+lesson.course_materials.map(courseMaterialMarkup).join("")+'</div>':'<p class="muted student-no-material">No attachment for this lesson.</p>')+'</article>').join("");
+ const [{data:levels,error:levelError},{data:lessons,error:lessonError}]=await Promise.all([
+  sb.from("course_sections").select("id,title,display_order,is_published").eq("course_id",course.id).eq("is_published",true).order("display_order"),
+  sb.from("lessons").select("id,title,section_id,description,video_url,display_order,is_published,course_materials!course_materials_lesson_id_fkey(id,title,file_path,file_type,material_url)").eq("course_id",course.id).eq("is_published",true).order("display_order")
+ ]);
+ if(levelError||lessonError)throw levelError||lessonError;
+ const lessonCard=lesson=>'<article class="student-lesson"><div class="student-lesson-heading"><span class="student-lesson-number">LESSON</span><h3>'+esc(lesson.title)+'</h3></div>'+(lesson.description?'<p class="muted lesson-copy">'+esc(lesson.description)+'</p>':"")+(lesson.video_url?'<iframe class="video" src="'+esc(youtubeEmbed(lesson.video_url))+'" title="'+esc(lesson.title)+'" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>':"")+
+  ((lesson.course_materials||[]).length?'<div class="student-lesson-materials">'+lesson.course_materials.map(courseMaterialMarkup).join("")+'</div>':'<p class="muted student-no-material">No attachment for this lesson.</p>')+'</article>';
+ const lessonRows=lessons||[],levelRows=levels||[];
+ const grouped=levelRows.map((level,index)=>{
+  const rows=lessonRows.filter(lesson=>lesson.section_id===level.id);
+  return '<section class="student-course-level"><div class="student-course-level-heading"><span>LEVEL '+String(index+1).padStart(2,"0")+'</span><div><h3>'+esc(level.title)+'</h3><p class="muted">'+rows.length+' published lessons</p></div></div>'+
+   (rows.length?rows.map(lessonCard).join(""):'<div class="empty student-level-empty">Lessons for this level have not been published yet.</div>')+'</section>';
+ }).join("");
+ const unassigned=lessonRows.filter(lesson=>!lesson.section_id);
+ const lessonHtml=grouped+(unassigned.length?'<section class="student-course-level student-course-other"><div class="student-course-level-heading"><span>OTHER</span><div><h3>Other lessons</h3><p class="muted">'+unassigned.length+' published lessons</p></div></div>'+unassigned.map(lessonCard).join("")+'</section>':"");
  return shell("Learning page",esc(course.title),
-  '<div class="course-hero"><div><span class="pill paid">Paid access</span><h2>'+esc(course.title)+'</h2><p class="muted">Your course lessons and attached learning materials are available below.</p></div><a class="btn light" href="dashboard.html">Back to my courses</a></div>'+
+  '<div class="course-hero"><div><span class="pill paid">Paid access</span><h2>'+esc(course.title)+'</h2><p class="muted">Your course levels, lessons and attached learning materials are available below.</p></div><a class="btn light" href="dashboard.html">Back to my courses</a></div>'+
   '<div id="learnContent" class="student-lesson-list">'+(lessonHtml||'<div class="empty">The college has not published lessons for this course yet.</div>')+'</div>');
 }
 
