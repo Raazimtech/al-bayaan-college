@@ -81,14 +81,15 @@ Deno.serve(async(req:Request)=>{
   if(action==="log_activity"){
    const allowedActions=new Set([
     "course_created","course_updated","course_published","course_unpublished",
-    "lesson_created","lesson_updated","lesson_deleted","lesson_published","lesson_unpublished",
+    "level_created","level_updated","level_deleted","level_published","level_unpublished","level_reordered",
+    "lesson_created","lesson_updated","lesson_deleted","lesson_published","lesson_unpublished","lesson_reordered",
     "announcement_created","announcement_updated","announcement_published","announcement_unpublished","announcement_deleted",
     "package_updated","homepage_content_updated","payment_methods_updated"
    ]);
    const logAction=String(body.log_action??"").trim();
    const entityType=String(body.entity_type??"").trim();
    const entityId=body.entity_id==null||body.entity_id===""?null:String(body.entity_id);
-   const allowedEntities=new Set(["course","lesson","announcement","package","site_content","payment_method"]);
+   const allowedEntities=new Set(["course","level","lesson","announcement","package","site_content","payment_method"]);
    if(!allowedActions.has(logAction)||!allowedEntities.has(entityType))return respond({error:"Invalid activity record."},400);
    if(entityId&&!/^[0-9a-f-]{36}$/i.test(entityId))return respond({error:"Invalid activity target."},400);
    const details=body.details&&typeof body.details==="object"&&!Array.isArray(body.details)?body.details:{};
