@@ -626,7 +626,7 @@ async function loadCourseContentWorkspace(courseId){
   await logAdminActivity("level_reordered","level",moved.id,{course_id:courseId,display_order:next});
   await loadCourseContentWorkspace(courseId);
  });
- $(".toggle-level-publish").forEach(button=>button.onclick=async()=>{
+ $$(".toggle-level-publish").forEach(button=>button.onclick=async()=>{
   const publish=button.dataset.state==="publish",word=publish?"Publish":"Unpublish";
   if(!await confirmDialog(word+" this level? Its lessons will only appear to students while the level is published."))return;
   button.disabled=true;
@@ -635,7 +635,7 @@ async function loadCourseContentWorkspace(courseId){
   await logAdminActivity(publish?"level_published":"level_unpublished","level",button.dataset.id,{course_id:courseId});
   await loadCourseContentWorkspace(courseId);
  });
- $(".delete-level").forEach(button=>button.onclick=async()=>{
+ $$(".delete-level").forEach(button=>button.onclick=async()=>{
   const id=button.dataset.id,level=levelRows.find(item=>item.id===id);if(!level)return;
   const {count,error:countError}=await sb.from("lessons").select("id",{count:"exact",head:true}).eq("section_id",id);
   if(countError){notify(countError.message);return}
@@ -647,7 +647,7 @@ async function loadCourseContentWorkspace(courseId){
   await logAdminActivity("level_deleted","level",id,{course_id:courseId,title:level.title});
   await loadCourseContentWorkspace(courseId);
  });
- $(".move-lesson").forEach(button=>button.onclick=async()=>{
+ $$(".move-lesson").forEach(button=>button.onclick=async()=>{
   const groupId=button.dataset.group||"",rows=lessonRows.filter(lesson=>(lesson.section_id||"")===groupId).sort((a,b)=>a.display_order-b.display_order);
   const index=rows.findIndex(lesson=>lesson.id===button.dataset.id),next=index+Number(button.dataset.direction);
   if(index<0||next<0||next>=rows.length)return;
@@ -1070,7 +1070,7 @@ if($("#materialForm"))$("#materialForm").onsubmit=async e=>{
  }finally{if(submit)submit.disabled=false;}
 };
 $$(".approve-student").forEach(b=>b.onclick=async()=>{if(!await confirmDialog("Approve this student account?"))return;const r=await adminAction("approve_student",{user_id:b.dataset.id});if(r.error)notify(r.error);else await loadAdmin()});
-$(".reject-student").forEach(b=>b.onclick=async()=>{const reason=await inputDialog("Reject student registration","",{label:"Reason for rejection",message:"The student will see this reason when they sign in.",placeholder:"Explain why this registration was not approved.",required:true,maxLength:1000,confirmText:"Reject registration",danger:true,validate:value=>value.length<3?"Please provide a little more detail.":""});if(reason===null)return;const r=await adminAction("reject_student",{user_id:b.dataset.id,reason});if(r.error)notify(r.error);else{notify("Student registration rejected.","success");await loadAdmin()}});
+$$(".reject-student").forEach(b=>b.onclick=async()=>{const reason=await inputDialog("Reject student registration","",{label:"Reason for rejection",message:"The student will see this reason when they sign in.",placeholder:"Explain why this registration was not approved.",required:true,maxLength:1000,confirmText:"Reject registration",danger:true,validate:value=>value.length<3?"Please provide a little more detail.":""});if(reason===null)return;const r=await adminAction("reject_student",{user_id:b.dataset.id,reason});if(r.error)notify(r.error);else{notify("Student registration rejected.","success");await loadAdmin()}});
 $$(".edit-user").forEach(b=>b.onclick=async()=>{const name=await inputDialog("Edit student name",b.dataset.name||"",{label:"Full name",required:true,maxLength:100,validate:value=>value.length<2?"Enter at least 2 characters.":""});if(name===null)return;const username=await inputDialog("Edit student username",b.dataset.username||"",{label:"Username",required:true,maxLength:24,validate:value=>/^[a-z0-9_]{3,24}$/i.test(value)?"":"Use 3–24 letters, numbers or underscores."});if(username===null)return;const r=await adminAction("update_student",{user_id:b.dataset.id,full_name:name,username});if(r.error)notify(r.error);else{setMessage("studentMsg","Student details updated.","success");await loadAdmin()}});
 $$(".reset-user").forEach(b=>b.onclick=async()=>{if(!await confirmDialog("Generate a temporary password for this student?"))return;const r=await adminAction("reset_student_password",{user_id:b.dataset.id});if(r.error)return notify(r.error);await showMessageDialog("Temporary student password","Copy this temporary password and share it securely. The student should change it after signing in.\n\n"+r.temporary_password,r.temporary_password)});
 $$(".delete-user").forEach(b=>b.onclick=async()=>{if(!await confirmDialog("Permanently delete this student account? This is only possible when the student has no payment or course records. Otherwise suspend the account."))return;const r=await adminAction("delete_student",{user_id:b.dataset.id});if(r.error)notify(r.error);else await loadAdmin()});
