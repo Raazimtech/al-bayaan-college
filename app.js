@@ -124,7 +124,12 @@ function openFeedbackDialog({title,message="",confirmText="Confirm",cancelText="
  return {promise,finish,backdrop,panel,submit,input,fieldError};
 }
 async function confirmDialog(message,options={}){
- const dialog=openFeedbackDialog({title:options.title||"Confirm action",message,confirmText:options.confirmText||"Confirm",cancelText:options.cancelText||"Cancel",danger:!!options.danger});
+ const text=String(message||"").toLowerCase();
+ const action=text.includes("delete")||text.includes("permanently")?"delete":text.includes("reject")?"reject":text.includes("revoke")?"revoke":text.includes("discard")?"discard":text.includes("unpublish")?"unpublish":text.includes("publish")?"publish":text.includes("suspend")?"suspend":text.includes("restore")?"restore":"confirm";
+ const labels={delete:"Delete",reject:"Reject",revoke:"Revoke access",discard:"Discard changes",unpublish:"Unpublish",publish:"Publish",suspend:"Suspend",restore:"Restore",confirm:"Confirm"};
+ const titles={delete:"Confirm deletion",reject:"Confirm rejection",revoke:"Confirm access change",discard:"Discard unsaved changes",unpublish:"Change course visibility",publish:"Publish content",suspend:"Suspend account",restore:"Restore account",confirm:"Confirm action"};
+ const danger=options.danger??["delete","reject","revoke","discard","suspend"].includes(action);
+ const dialog=openFeedbackDialog({title:options.title||titles[action],message,confirmText:options.confirmText||labels[action],cancelText:options.cancelText||"Cancel",danger});
  return dialog.promise;
 }
 async function inputDialog(title,value="",options={}){
@@ -590,6 +595,7 @@ async function loadCourseContentWorkspace(courseId){
   if(!title){form.querySelector(".lesson-edit-message").innerHTML=msg("Enter a lesson name.","error");return}
   if(rawUrl&&!url){form.querySelector(".lesson-edit-message").innerHTML=msg("Enter a valid HTTP or HTTPS URL.","error");return}
   if(file&&file.size&&(!/\.pdf$/i.test(file.name)||(file.type&&file.type!=="application/pdf")||file.size>50*1024*1024)){form.querySelector(".lesson-edit-message").innerHTML=msg("Choose a PDF document no larger than 50 MB.","error");return}
+  if(removePdf&&!(file&&file.size)&&!await confirmDialog("Remove the attached PDF from this lesson? The lesson will keep its name and any URL link.",{danger:true,confirmText:"Remove PDF"}))return;
   button.disabled=true;let uploaded=null;
   try{
    const {error:titleError}=await sb.from("lessons").update({title,updated_at:new Date().toISOString()}).eq("id",id);
