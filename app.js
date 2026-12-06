@@ -971,7 +971,7 @@ if(page==="checkout")$("#payForm").onsubmit=submitPayment;
 if(page==="dashboard")bindStudentNotifications();
 if(page==="learn"){$$(".material").forEach(b=>b.onclick=async()=>{const tab=window.open("about:blank","_blank");if(!tab)return notify("Please allow pop-ups to open course materials.");tab.opener=null;const {data,error}=await sb.storage.from("course-materials").createSignedUrl(b.dataset.path,600);if(error){tab.close();return notify(error.message)}tab.location.href=data.signedUrl})}
 if(page==="bootstrap")$("#bootstrapForm").onsubmit=async e=>{e.preventDefault();const code=new FormData(e.currentTarget).get("code");const {error}=await sb.rpc("bootstrap_first_admin",{p_code:code});if(error)setMessage("bootstrapMsg",error.message,"error");else{await identify();setMessage("bootstrapMsg","First administrator activated. Bootstrap is permanently locked.","success");setTimeout(()=>go("admin"),900)}};
-if(page==="admin"){$(".admin-nav-btn, .admin-quick-link").forEach(b=>b.onclick=async()=>{
+if(page==="admin"){$$(".admin-nav-btn, .admin-quick-link").forEach(b=>b.onclick=async()=>{
  const nextTab=b.dataset.tab;
  if(!nextTab||nextTab===currentTab)return;
  if(currentTab==="course-content"&&hasUnsavedCourseChanges()&&!await confirmDialog("The open course has unsaved changes. Discard them and leave Course Content?"))return;
