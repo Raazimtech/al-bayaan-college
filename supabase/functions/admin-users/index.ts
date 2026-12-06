@@ -94,11 +94,12 @@ Deno.serve(async(req:Request)=>{
     const status=action==="approve_student"?"approved":"rejected";
     const reviewNote=status==="rejected"?String(body.reason??"").trim():null;
     if(status==="rejected"&&(reviewNote.length<3||reviewNote.length>1000))return json({error:"Enter a rejection reason between 3 and 1000 characters."},400);
-    const {error}=await admin.from("profiles").update({
+    const {data:reviewed,error}=await admin.from("profiles").update({
      account_status:status,
      account_review_note:reviewNote
-    }).eq("id",userId).eq("account_status","pending");
+    }).eq("id",userId).eq("account_status","pending").select("id").maybeSingle();
     if(error)throw error;
+    if(!reviewed)return json({error:"This registration has already been reviewed."},409);
     await admin.from("audit_logs").insert({
      actor_id:authData.user.id,
      action:status==="approved"?"student_approved":"student_rejected",
