@@ -1,30 +1,45 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-const corsHeaders = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
-const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeaders,"Content-Type":"application/json"}});
+const allowedOrigins = new Set([
+  "https://raazimtech.github.io",
+  "https://al-bayaan-college.vercel.app",
+]);
+const corsHeadersFor = (req: Request): Record<string, string> => {
+  const origin = req.headers.get("Origin");
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+  if (origin && allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+};
+const json=(body:unknown,status=200,headers:Record<string,string>={})=>new Response(JSON.stringify(body),{status,headers:{...headers,"Content-Type":"application/json"}});
 Deno.serve(async(req:Request)=>{
+ const corsHeaders=corsHeadersFor(req);
+ const respond=(body:unknown,status=200)=>json(body,status,corsHeaders);
  if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});
- if(req.method!=="POST")return json({error:"Method not allowed."},405);
+ if(req.method!=="POST")return respond({error:"Method not allowed."},405);
  const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY")??Deno.env.get("SUPABASE_PUBLISHABLE_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
- if(!url||!anon||!service)return json({error:"Server configuration is incomplete."},500);
+ if(!url||!anon||!service)return respond({error:"Server configuration is incomplete."},500);
  const authorization=req.headers.get("Authorization")??"";
- if(!authorization.startsWith("Bearer "))return json({error:"Authentication required."},401);
+ if(!authorization.startsWith("Bearer "))return respond({error:"Authentication required."},401);
  const userClient=createClient(url,anon,{global:{headers:{Authorization:authorization}},auth:{persistSession:false,autoRefreshToken:false}});
  const {data:authData,error:authError}=await userClient.auth.getUser(authorization.slice(7));
- if(authError||!authData.user)return json({error:"Your session is invalid or expired."},401);
+ if(authError||!authData.user)return respond({error:"Your session is invalid or expired."},401);
  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:actor,error:actorError}=await admin.from("profiles").select("role,account_status").eq("id",authData.user.id).maybeSingle();
- if(actorError||actor?.role!=="admin"||actor?.account_status!=="approved")return json({error:"Administrator access required."},403);
- let body:Record<string,unknown>;try{body=await req.json()}catch{return json({error:"Invalid JSON body."},400)}
+ if(actorError||actor?.role!=="admin"||actor?.account_status!=="approved")return respond({error:"Administrator access required."},403);
+ let body:Record<string,unknown>;try{body=await req.json()}catch{return respond({error:"Invalid JSON body."},400)}
  const action=String(body.action??"");
  try{
   if(action==="delete_payment_proof"){
    const requestId=String(body.payment_request_id??"");
-   if(!/^[0-9a-f-]{36}$/i.test(requestId))return json({error:"Invalid payment request."},400);
+   if(!/^[0-9a-f-]{36}$/i.test(requestId))return respond({error:"Invalid payment request."},400);
    const {data:payment,error:paymentError}=await admin.from("payment_requests").select("id,status,proof_file_path").eq("id",requestId).maybeSingle();
    if(paymentError)throw paymentError;
-   if(!payment)return json({error:"Payment request not found."},404);
-   if(payment.status!=="approved"&&payment.status!=="rejected")return json({error:"Only approved or rejected payment screenshots can be deleted."},409);
-   if(!payment.proof_file_path)return json({success:true,already_deleted:true});
+   if(!payment)return respond({error:"Payment request not found."},404);
+   if(payment.status!=="approved"&&payment.status!=="rejected")return respond({error:"Only approved or rejected payment screenshots can be deleted."},409);
+   if(!payment.proof_file_path)return respond({success:true,already_deleted:true});
    const {error:storageError}=await admin.storage.from("payment-proofs").remove([payment.proof_file_path]);
    if(storageError)throw storageError;
    const {data:updated,error:updateError}=await admin.from("payment_requests")
@@ -34,7 +49,7 @@ Deno.serve(async(req:Request)=>{
    if(updateError)throw updateError;
    if(!updated)throw new Error("The screenshot was removed, but the payment record changed before cleanup completed. Contact support to reconcile the record.");
    await admin.from("audit_logs").insert({actor_id:authData.user.id,action:"payment_proof_deleted",entity_type:"payment_request",entity_id:requestId,details:{proof_deleted:true}});
-   return json({success:true});
+   return respond({success:true});
   }
   if(action==="list_users"){
    const page=Math.max(1,Math.floor(Number(body.page)||1));
@@ -61,7 +76,7 @@ Deno.serve(async(req:Request)=>{
     };
    }));
    const total=count??0;
-   return json({users,page,per_page:perPage,total,has_more:from+users.length<total});
+   return respond({users,page,per_page:perPage,total,has_more:from+users.length<total});
   }
   if(action==="log_activity"){
    const allowedActions=new Set([
@@ -74,32 +89,32 @@ Deno.serve(async(req:Request)=>{
    const entityType=String(body.entity_type??"").trim();
    const entityId=body.entity_id==null||body.entity_id===""?null:String(body.entity_id);
    const allowedEntities=new Set(["course","lesson","announcement","package","site_content","payment_method"]);
-   if(!allowedActions.has(logAction)||!allowedEntities.has(entityType))return json({error:"Invalid activity record."},400);
-   if(entityId&&!/^[0-9a-f-]{36}$/i.test(entityId))return json({error:"Invalid activity target."},400);
+   if(!allowedActions.has(logAction)||!allowedEntities.has(entityType))return respond({error:"Invalid activity record."},400);
+   if(entityId&&!/^[0-9a-f-]{36}$/i.test(entityId))return respond({error:"Invalid activity target."},400);
    const details=body.details&&typeof body.details==="object"&&!Array.isArray(body.details)?body.details:{};
-   if(JSON.stringify(details).length>4000)return json({error:"Activity details are too large."},400);
+   if(JSON.stringify(details).length>4000)return respond({error:"Activity details are too large."},400);
    const {error}=await admin.from("audit_logs").insert({
     actor_id:authData.user.id,action:logAction,entity_type:entityType,entity_id:entityId,details
    });
    if(error)throw error;
-   return json({success:true});
+   return respond({success:true});
   }
   const userId=String(body.user_id??"");
   if(["approve_student","reject_student","reset_student_password","delete_student","update_student","suspend_user","restore_user"].includes(action)){
-   if(!userId||userId===authData.user.id)return json({error:"Invalid student account."},400);
+   if(!userId||userId===authData.user.id)return respond({error:"Invalid student account."},400);
    const {data:target,error:te}=await admin.from("profiles").select("id,role,username,account_status").eq("id",userId).maybeSingle();
-   if(te)throw te;if(!target||target.role!=="student")return json({error:"Only student accounts can be managed here."},404);
+   if(te)throw te;if(!target||target.role!=="student")return respond({error:"Only student accounts can be managed here."},404);
    if(action==="approve_student"||action==="reject_student"){
-    if(target.account_status!=="pending")return json({error:"This registration has already been reviewed."},409);
+    if(target.account_status!=="pending")return respond({error:"This registration has already been reviewed."},409);
     const status=action==="approve_student"?"approved":"rejected";
     const reviewNote=status==="rejected"?String(body.reason??"").trim():null;
-    if(status==="rejected"&&(reviewNote.length<3||reviewNote.length>1000))return json({error:"Enter a rejection reason between 3 and 1000 characters."},400);
+    if(status==="rejected"&&(reviewNote.length<3||reviewNote.length>1000))return respond({error:"Enter a rejection reason between 3 and 1000 characters."},400);
     const {data:reviewed,error}=await admin.from("profiles").update({
      account_status:status,
      account_review_note:reviewNote
     }).eq("id",userId).eq("account_status","pending").select("id").maybeSingle();
     if(error)throw error;
-    if(!reviewed)return json({error:"This registration has already been reviewed."},409);
+    if(!reviewed)return respond({error:"This registration has already been reviewed."},409);
     await admin.from("audit_logs").insert({
      actor_id:authData.user.id,
      action:status==="approved"?"student_approved":"student_rejected",
@@ -107,13 +122,13 @@ Deno.serve(async(req:Request)=>{
      entity_id:userId,
      details:{username:target.username,reason:reviewNote}
     });
-    return json({success:true,account_status:status});
+    return respond({success:true,account_status:status});
    }
    if(action==="reset_student_password"){
     const password=Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%*"[b%63]).join("");
     const {error}=await admin.auth.admin.updateUserById(userId,{password});if(error)throw error;
     await admin.from("audit_logs").insert({actor_id:authData.user.id,action:"student_password_reset",entity_type:"profile",entity_id:userId,details:{username:target.username}});
-    return json({success:true,temporary_password:password});
+    return respond({success:true,temporary_password:password});
    }
    if(action==="delete_student"){
     const [payments,subs,entitlements]=await Promise.all([
@@ -122,26 +137,26 @@ Deno.serve(async(req:Request)=>{
      admin.from("course_entitlements").select("id",{count:"exact",head:true}).eq("student_id",userId)
     ]);
     if(payments.error)throw payments.error;if(subs.error)throw subs.error;if(entitlements.error)throw entitlements.error;
-    if((payments.count??0)+(subs.count??0)+(entitlements.count??0)>0)return json({error:"This student has payment or course records. Suspend the account instead so financial and learning records remain intact."},409);
+    if((payments.count??0)+(subs.count??0)+(entitlements.count??0)>0)return respond({error:"This student has payment or course records. Suspend the account instead so financial and learning records remain intact."},409);
     const {error}=await admin.auth.admin.deleteUser(userId);if(error)throw error;
     await admin.from("audit_logs").insert({actor_id:authData.user.id,action:"student_deleted",entity_type:"profile",entity_id:userId,details:{username:target.username}});
-    return json({success:true});
+    return respond({success:true});
    }
    if(action==="update_student"){
     const fullName=String(body.full_name??"").trim(),username=String(body.username??"").trim().toLowerCase();
-    if(fullName.length<2||fullName.length>100)return json({error:"Enter a valid student name."},400);
-    if(!/^[a-z0-9_]{3,24}$/.test(username))return json({error:"Enter a valid username (3–24 letters, numbers or underscores)."},400);
-    const {data:conflict,error:ce}=await admin.from("profiles").select("id").eq("username",username).neq("id",userId).maybeSingle();if(ce)throw ce;if(conflict)return json({error:"That username is already in use."},409);
+    if(fullName.length<2||fullName.length>100)return respond({error:"Enter a valid student name."},400);
+    if(!/^[a-z0-9_]{3,24}$/.test(username))return respond({error:"Enter a valid username (3–24 letters, numbers or underscores)."},400);
+    const {data:conflict,error:ce}=await admin.from("profiles").select("id").eq("username",username).neq("id",userId).maybeSingle();if(ce)throw ce;if(conflict)return respond({error:"That username is already in use."},409);
     const {error}=await admin.from("profiles").update({full_name:fullName,username}).eq("id",userId);if(error)throw error;
     await admin.from("audit_logs").insert({actor_id:authData.user.id,action:"student_profile_updated",entity_type:"profile",entity_id:userId,details:{full_name:fullName,username}});
-    return json({success:true});
+    return respond({success:true});
    }
    if(action==="suspend_user"||action==="restore_user"){
     const {error}=await admin.auth.admin.updateUserById(userId,{ban_duration:action==="suspend_user"?"876000h":"none"});if(error)throw error;
     await admin.from("audit_logs").insert({actor_id:authData.user.id,action:action==="suspend_user"?"student_suspended":"student_restored",entity_type:"profile",entity_id:userId,details:{}});
-    return json({success:true});
+    return respond({success:true});
    }
   }
-  return json({error:"Unsupported administrator action."},400);
- }catch(error){console.error("admin-users error",error);return json({error:error instanceof Error?error.message:"Administrator operation failed."},500)}
+  return respond({error:"Unsupported administrator action."},400);
+ }catch(error){console.error("admin-users error",error);return respond({error:error instanceof Error?error.message:"Administrator operation failed."},500)}
 });
