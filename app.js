@@ -992,7 +992,7 @@ $$(".save-package").forEach(button=>button.onclick=async()=>{
  button.disabled=true;
  const originalLabel=button.textContent;
  button.textContent="Saving…";
- let addedIds=[],removedIds=[];
+ let addedIds=[],removedIds=[],saved=false;
  try{
   const {data:existing,error:existingError}=await sb.from("package_courses").select("course_id").eq("package_id",id);
   if(existingError)throw existingError;
@@ -1010,10 +1010,7 @@ $$(".save-package").forEach(button=>button.onclick=async()=>{
   }
   const {error:updateError}=await sb.from("packages").update({name,price,description,updated_at:new Date().toISOString()}).eq("id",id);
   if(updateError)throw updateError;
-  await logAdminActivity("package_updated","package",id,{name,price,course_count:chosen.length});
-  await refreshPublicPackages();
-  notify("Package updated successfully.","success");
-  await loadAdmin();
+  saved=true;
  }catch(error){
   const rollbackErrors=[];
   if(addedIds.length){
@@ -1029,6 +1026,11 @@ $$(".save-package").forEach(button=>button.onclick=async()=>{
   button.disabled=false;
   button.textContent=originalLabel;
  }
+ if(!saved)return;
+ await logAdminActivity("package_updated","package",id,{name,price,course_count:chosen.length});
+ await refreshPublicPackages();
+ notify("Package updated successfully.","success");
+ try{await loadAdmin()}catch(refreshError){console.error("Package saved but the package list could not refresh",refreshError);notify("Package saved. The list could not refresh; reload this section to see the latest values.","warning")}
 });
 if($("#saveMethods"))$("#saveMethods").onclick=async()=>{let error=null;for(const input of $$(".method-number")){const r=await sb.from("payment_methods").update({account_reference:input.value}).eq("id",input.dataset.id);if(r.error)error=r.error}if(!error)await logAdminActivity("payment_methods_updated","payment_method",null,{updated_count:$(".method-number").length});setMessage("settingsMsg",error?.message||"Payment methods updated.","success");await loadPaymentMethods()};
 
