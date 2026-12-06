@@ -790,3 +790,46 @@ body.admin-workspace-active .admin-nav-btn{min-height:42px}
  .student-payment-history{margin-top:30px;padding-top:22px}
  .student-payment-history-head{align-items:flex-start;flex-direction:column}
 }
+
+
+/* Levels live inside each course editor; students see the same hierarchy in lessons. */
+.admin-level-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0 12px}
+.admin-level-toolbar>strong{color:#203954;font-size:14px}
+.level-create-form{display:grid;gap:13px;margin:0 0 16px;padding:17px;border:1px solid #dce5ef;border-radius:7px;background:#f8fafc}
+.level-create-form[hidden],.admin-level-edit-form[hidden]{display:none!important}
+.admin-level-list{display:grid;gap:12px}
+.admin-level-item{min-width:0;border:1px solid #dce5ef;border-radius:7px;background:#fff}
+.admin-level-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 17px}
+.admin-level-heading>div:first-child{display:grid;grid-template-columns:1fr;gap:4px;min-width:0}
+.admin-level-heading h4{margin:0;color:#203954;font-size:15px}
+.admin-level-heading p{margin:0;font-size:11px}
+.admin-level-number{color:#7b91a7;font-size:9px;font-weight:800;letter-spacing:1.4px}
+.admin-level-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.admin-level-actions button:disabled,.admin-lesson-actions button:disabled{opacity:.42;cursor:not-allowed}
+.admin-level-edit-form{display:grid;gap:12px;padding:0 17px 16px;border-bottom:1px solid #e8edf3}
+.admin-level-lessons{padding:0 14px 14px}
+.admin-level-lessons .admin-lesson-item{border-radius:6px;background:#fbfcfe}
+.admin-unassigned-lessons{margin-top:20px;padding-top:16px;border-top:1px solid #dce5ef}
+.lesson-create-divider{margin:24px 0 20px;border-top:1px solid #e3eaf1}
+.student-course-level{margin:25px 0 34px}
+.student-course-level+.student-course-level{padding-top:4px}
+.student-course-level-heading{display:flex;align-items:flex-start;gap:14px;margin:0 0 13px;padding:0 0 13px;border-bottom:1px solid #e0e8f0}
+.student-course-level-heading>span{flex:0 0 auto;padding-top:5px;color:#8195a9;font-size:9px;font-weight:800;letter-spacing:1.3px}
+.student-course-level-heading h3{margin:0;color:#1d3651;font-size:19px;font-weight:700}
+.student-course-level-heading p{margin:4px 0 0;font-size:11px}
+.student-course-level .student-lesson{margin:0 0 12px}
+.student-level-empty{padding:18px 20px;border:1px solid #e2e9f0;background:#fbfcfe;text-align:left}
+.student-course-other{margin-top:30px;padding-top:20px;border-top:1px solid #e0e8f0}
+@media(max-width:760px){
+ .admin-level-heading{align-items:flex-start;flex-direction:column;gap:12px}
+ .admin-level-actions{justify-content:flex-start;width:100%}
+ .admin-level-lessons{padding:0 9px 10px}
+ .admin-level-edit-form{padding:0 12px 13px}
+}
+@media(max-width:560px){
+ .admin-level-toolbar{align-items:flex-start}
+ .level-create-form{padding:14px}
+ .student-course-level{margin:20px 0 28px}
+ .student-course-level-heading{gap:10px}
+ .student-course-level-heading h3{font-size:17px}
+}
