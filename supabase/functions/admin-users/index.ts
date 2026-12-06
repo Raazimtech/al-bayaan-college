@@ -90,9 +90,22 @@ Deno.serve(async(req:Request)=>{
    const {data:target,error:te}=await admin.from("profiles").select("id,role,username,account_status").eq("id",userId).maybeSingle();
    if(te)throw te;if(!target||target.role!=="student")return json({error:"Only student accounts can be managed here."},404);
    if(action==="approve_student"||action==="reject_student"){
+    if(target.account_status!=="pending")return json({error:"This registration has already been reviewed."},409);
     const status=action==="approve_student"?"approved":"rejected";
-    const {error}=await admin.from("profiles").update({account_status:status}).eq("id",userId);if(error)throw error;
-    await admin.from("audit_logs").insert({actor_id:authData.user.id,action:status==="approved"?"student_approved":"student_rejected",entity_type:"profile",entity_id:userId,details:{username:target.username}});
+    const reviewNote=status==="rejected"?String(body.reason??"").trim():null;
+    if(status==="rejected"&&(reviewNote.length<3||reviewNote.length>1000))return json({error:"Enter a rejection reason between 3 and 1000 characters."},400);
+    const {error}=await admin.from("profiles").update({
+     account_status:status,
+     account_review_note:reviewNote
+    }).eq("id",userId).eq("account_status","pending");
+    if(error)throw error;
+    await admin.from("audit_logs").insert({
+     actor_id:authData.user.id,
+     action:status==="approved"?"student_approved":"student_rejected",
+     entity_type:"profile",
+     entity_id:userId,
+     details:{username:target.username,reason:reviewNote}
+    });
     return json({success:true,account_status:status});
    }
    if(action==="reset_student_password"){
