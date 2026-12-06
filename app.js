@@ -679,7 +679,7 @@ async function loadCourseContentWorkspace(courseId){
     let filePath=null,fileType=null;
     if(file&&file.size){uploaded=await uploadCourseMaterialFile(courseId,file,newLessonId);filePath=uploaded.path;fileType="application/pdf"}
     if(url||filePath){
-     const {error:materialError}=await sb.from("course_materials").insert({course_id:courseId,lesson_id:newLessonId,title,material_url:url,file_path:filePath,file_type:fileType||(url?"text/uri-list":null)});
+     const {error:materialError}=await sb.from("course_materials").insert({course_id:courseId,lesson_id:newLessonId,title,material_url:url,file_path:filePath,file_type:fileType});
      if(materialError)throw materialError;
     }
     await logAdminActivity("lesson_created","lesson",newLessonId,{course_id:courseId,title,section_id:sectionId});
@@ -723,7 +723,7 @@ async function loadCourseContentWorkspace(courseId){
    const nextPath=uploaded?.path||(removePdf?null:oldPath);
    const nextUrl=url||null;
    if(nextUrl||nextPath){
-    const materialPayload={course_id:courseId,lesson_id:id,title,material_url:nextUrl,file_path:nextPath,file_type:nextPath?"application/pdf":(nextUrl?"text/uri-list":null)};
+    const materialPayload={course_id:courseId,lesson_id:id,title,material_url:nextUrl,file_path:nextPath,file_type:nextPath?"application/pdf":null};
     let materialResult;
     if(existing)materialResult=await sb.from("course_materials").update(materialPayload).eq("id",existing.id);
     else materialResult=await sb.from("course_materials").insert(materialPayload);
