@@ -234,6 +234,15 @@ async function dashboard(){
   const {data:access,error:accessError}=await sb.from("course_entitlements").select("course_id,status,expires_at,created_at").eq("student_id",session.user.id).eq("status","active").or("expires_at.is.null,expires_at.gt."+now).order("created_at",{ascending:false});
   if(accessError)throw accessError;
   const courseIds=[...new Set((access||[]).map(x=>x.course_id).filter(Boolean))];
+  let paymentHistory=[],paymentHistoryError=null;
+  try{
+   const {data:payments,error:paymentError}=await sb.from("payment_requests")
+    .select("id,course_id,package_id,amount,currency,status,transaction_reference,submitted_at,reviewed_at,internal_review_note")
+    .eq("student_id",session.user.id).order("submitted_at",{ascending:false}).limit(30);
+   if(paymentError)throw paymentError;
+   paymentHistory=payments||[];
+  }catch(error){paymentHistoryError=error;console.error("Student payment history could not be loaded",error)}
+
   let grantedCourses=[];
   if(courseIds.length){
    const {data:dbCourses,error:courseError}=await sb.from("courses").select("id,slug,title,description,subject,level,lesson_count,display_order").in("id",courseIds).order("display_order");
@@ -253,11 +262,20 @@ async function dashboard(){
    studentAnnouncementsCache=announcements||[];
    studentAnnouncementReadIds=new Set((reads||[]).map(item=>item.announcement_id));
   }catch(notificationError){console.warn("Student announcements could not be loaded",notificationError)}
+  const paymentRowsHtml=paymentHistory.map(payment=>{
+   const offering=courses.find(course=>course.id===payment.course_id)?.title||packages.find(item=>item.id===payment.package_id)?.name||"Course or package";
+   const status=String(payment.status||"pending").toLowerCase();
+   const reason=status==="rejected"&&payment.internal_review_note?'<small class="student-payment-reason">Reason: '+esc(payment.internal_review_note)+'</small>':"";
+   return '<tr><td><strong>'+esc(offering)+'</strong><small>'+esc(date(payment.submitted_at))+'</small></td><td>'+money(payment.amount)+' '+esc(payment.currency||"USD")+'</td><td><span class="pill '+esc(status)+'">'+esc(status)+'</span>'+reason+'</td></tr>';
+  }).join("");
+  const paymentHistoryHtml='<section class="student-payment-history"><div class="student-payment-history-head"><div><h2>Payment history</h2><p class="muted">Your submitted payment requests and their review status.</p></div></div>'+
+   (paymentHistoryError?'<p class="muted">Payment history is temporarily unavailable. Your course access is unaffected.</p>':paymentHistory.length?'<div class="tablewrap"><table class="table"><thead><tr><th>Course / package</th><th>Amount</th><th>Status</th></tr></thead><tbody>'+paymentRowsHtml+'</tbody></table></div>':'<div class="empty">You have not submitted a payment request yet.</div>')+'</section>';
   const unreadCount=studentAnnouncementsCache.filter(item=>!studentAnnouncementReadIds.has(item.id)).length;
   return shell("My learning","Welcome back, "+esc(profile?.full_name||profile?.username||"Student")+".",
    '<div class="student-dashboard-notification-anchor"><div class="student-notification-wrap" id="studentNotifications"><button type="button" class="student-notification-bell" id="studentNotificationBell" aria-label="Open notifications" aria-haspopup="dialog" aria-controls="studentNotificationPanel" aria-expanded="false" title="Notifications"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span class="student-notification-count" id="studentNotificationCount" '+(unreadCount?"":'hidden')+'>'+unreadCount+'</span></button><div class="student-notification-panel" id="studentNotificationPanel" role="dialog" aria-label="Notifications" hidden><div class="student-notification-panel-head"><strong>Notifications</strong><div class="student-notification-panel-head-actions"><span>'+studentAnnouncementsCache.length+'</span><button type="button" class="student-notification-close" id="studentNotificationClose" aria-label="Close notifications">×</button></div></div><div class="student-notification-panel-body" id="studentNotificationPanelBody"></div></div></div></div>'+
    '<div class="student-learning-summary"><div><span class="eyebrow">YOUR LEARNING LIBRARY</span><h2>Courses you own</h2><p class="muted">Your granted courses and their learning materials are collected here.</p></div><div class="student-summary-actions"><div class="student-course-count"><strong>'+courseIds.length+'</strong><span>Paid courses</span></div></div></div>' +
    (grantedCourses.length?'<div class="student-learning-grid">'+grantedCourses.map(c=>'<article class="student-course-card"><div class="student-course-card-top"><span class="eyebrow">'+esc(c.subject||"AL-BAYAAN COURSE")+'</span><span class="pill paid">Paid</span></div><h3>'+esc(c.title)+'</h3><p class="muted">'+esc(c.description||"Your course materials are ready.")+'</p><div class="student-course-meta"><span>'+esc(c.level||"Course")+'</span><span>'+Number(c.lesson_count||0)+' lessons</span></div><a class="btn" href="learning.html#learn/'+encodeURIComponent(c.slug)+'">Open course</a></article>').join("")+'</div>':'<div class="panel student-empty"><h3>Your courses will appear here</h3><p class="muted">There are no active course grants on your account yet. Once the college grants a course, it will appear here with a Paid label.</p></div>')
+   +paymentHistoryHtml
   );
  }catch(error){console.error("Student dashboard load failed",error);return shell("Student dashboard unavailable","Your sign-in is still active.",msg(error?.message||"Your granted courses could not be loaded. Please retry.","error")+'<a class="btn small" href="dashboard.html" style="margin-top:14px">Try again</a>')}
 }
@@ -383,7 +401,7 @@ if(currentTab==="payments"){
  const {data,error}=await sb.from("payment_requests").select("*,student:profiles!payment_requests_student_id_fkey(full_name,username),reviewer:profiles!payment_requests_reviewed_by_fkey(full_name,username),payment_methods(display_name)").order("submitted_at",{ascending:false});
  if(error)throw error;
  area.innerHTML='<div class="tablewrap"><table class="table"><thead><tr><th>Student</th><th>Offering</th><th>Amount</th><th>Method</th><th>Reference</th><th>Proof</th><th>Status</th><th>Review</th></tr></thead><tbody>'+
- (data||[]).map(p=>{const proof=p.proof_file_path?'<div class="actions"><button class="btn light small proof" data-path="'+esc(p.proof_file_path)+'">View</button>'+(["approved","rejected"].includes(String(p.status||"").trim().toLowerCase())?'<button class="btn danger small delete-proof" data-id="'+p.id+'" data-path="'+esc(p.proof_file_path)+'">Delete photo</button>':"")+'</div>':'<span class="muted">Photo removed</span>';return '<tr><td>'+esc(p.student?.full_name||p.student?.username||p.student_id)+'</td><td>'+esc(courses.find(c=>c.id===p.course_id)?.title||packages.find(x=>x.id===p.package_id)?.name||"")+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_methods?.display_name||"")+'</td><td>'+esc(p.transaction_reference)+'</td><td>'+proof+'</td><td><span class="pill '+esc(p.status)+'">'+esc(p.status)+'</span></td><td>'+(p.status==="pending"?'<div class="actions"><button class="btn small approve" data-id="'+p.id+'">Approve</button><button class="btn danger small reject" data-id="'+p.id+'">Reject</button></div>':'—')+'</td></tr>'}).join("")+'</tbody></table></div><p class="muted" style="margin-top:12px">Payment records remain in the system after a reviewed screenshot is deleted.</p>';
+ (data||[]).map(p=>{const proof=p.proof_file_path?'<div class="actions"><button class="btn light small proof" data-path="'+esc(p.proof_file_path)+'">View</button>'+(["approved","rejected"].includes(String(p.status||"").trim().toLowerCase())?'<button class="btn danger small delete-proof" data-id="'+p.id+'" data-path="'+esc(p.proof_file_path)+'">Delete photo</button>':"")+'</div>':'<span class="muted">Photo removed</span>';return '<tr><td>'+esc(p.student?.full_name||p.student?.username||p.student_id)+'</td><td>'+esc(courses.find(c=>c.id===p.course_id)?.title||packages.find(x=>x.id===p.package_id)?.name||"")+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_methods?.display_name||"")+'</td><td>'+esc(p.transaction_reference)+'</td><td>'+proof+'</td><td><span class="pill '+esc(p.status)+'">'+esc(p.status)+'</span>'+(p.internal_review_note?'<small class="payment-review-note">Reason: '+esc(p.internal_review_note)+'</small>':"")+'</td><td>'+(p.status==="pending"?'<div class="actions"><button class="btn small approve" data-id="'+p.id+'">Approve</button><button class="btn danger small reject" data-id="'+p.id+'">Reject</button></div>':'—')+'</td></tr>'}).join("")+'</tbody></table></div><p class="muted" style="margin-top:12px">Payment records remain in the system after a reviewed screenshot is deleted.</p>';
 }
 if(currentTab==="course-content"){await renderCourseContentAdmin(area)}
 
@@ -926,9 +944,9 @@ if($("#materialForm"))$("#materialForm").onsubmit=async e=>{
  }finally{if(submit)submit.disabled=false;}
 };
 $$(".approve-student").forEach(b=>b.onclick=async()=>{if(!await confirmDialog("Approve this student account?"))return;const r=await adminAction("approve_student",{user_id:b.dataset.id});if(r.error)notify(r.error);else await loadAdmin()});
-$$(".reject-student").forEach(b=>b.onclick=async()=>{if(!await confirmDialog("Reject this registration? The student will not be able to sign in."))return;const r=await adminAction("reject_student",{user_id:b.dataset.id});if(r.error)notify(r.error);else await loadAdmin()});
+$(".reject-student").forEach(b=>b.onclick=async()=>{const reason=await inputDialog("Reject student registration","",{label:"Reason for rejection",message:"The student will see this reason when they sign in.",placeholder:"Explain why this registration was not approved.",required:true,maxLength:1000,validate:value=>value.length<3?"Please provide a little more detail.":""});if(reason===null)return;const r=await adminAction("reject_student",{user_id:b.dataset.id,reason});if(r.error)notify(r.error);else{notify("Student registration rejected.","success");await loadAdmin()}});
 $$(".edit-user").forEach(b=>b.onclick=async()=>{const name=await inputDialog("Edit student name",b.dataset.name||"",{label:"Full name",required:true,maxLength:100,validate:value=>value.length<2?"Enter at least 2 characters.":""});if(name===null)return;const username=await inputDialog("Edit student username",b.dataset.username||"",{label:"Username",required:true,maxLength:24,validate:value=>/^[a-z0-9_]{3,24}$/i.test(value)?"":"Use 3–24 letters, numbers or underscores."});if(username===null)return;const r=await adminAction("update_student",{user_id:b.dataset.id,full_name:name,username});if(r.error)notify(r.error);else{setMessage("studentMsg","Student details updated.","success");await loadAdmin()}});
-$$(".reset-user").forEach(b=>b.onclick=async()=>{if(!await confirmDialog("Generate a temporary password for this student?"))return;const r=await adminAction("reset_student_password",{user_id:b.dataset.id});if(r.error)return notify(r.error);notify("Temporary password for this student:\n\n"+r.temporary_password+"\n\nCopy it now and share it securely. The student should change it after signing in.")});
+$$(".reset-user").forEach(b=>b.onclick=async()=>{if(!await confirmDialog("Generate a temporary password for this student?"))return;const r=await adminAction("reset_student_password",{user_id:b.dataset.id});if(r.error)return notify(r.error);await showMessageDialog("Temporary student password","Copy this temporary password and share it securely. The student should change it after signing in.\n\n"+r.temporary_password,r.temporary_password)});
 $$(".delete-user").forEach(b=>b.onclick=async()=>{if(!await confirmDialog("Permanently delete this student account? This is only possible when the student has no payment or course records. Otherwise suspend the account."))return;const r=await adminAction("delete_student",{user_id:b.dataset.id});if(r.error)notify(r.error);else await loadAdmin()});
 $$(".suspend-user").forEach(b=>b.onclick=async()=>{if(!await confirmDialog((b.dataset.state==="suspend"?"Suspend":"Restore")+" this student account?"))return;const r=await adminAction(b.dataset.state+"_user",{user_id:b.dataset.id});if(r.error)notify(r.error);else await loadAdmin()});
 $$(".access-user").forEach(button=>button.onclick=async()=>{
@@ -962,7 +980,56 @@ $$(".view-access").forEach(b=>b.onclick=async()=>{
  });
 });
 
-$$(".save-package").forEach(b=>b.onclick=async()=>{const id=b.dataset.id,select=$('.package-courses[data-id="'+id+'"]'),chosen=[...select.selectedOptions].map(x=>x.value),name=$('.package-name[data-id="'+id+'"]').value.trim(),price=Number($('.package-price[data-id="'+id+'"]').value),description=$('.package-description[data-id="'+id+'"]').value.trim();if(!name||!Number.isFinite(price)||price<=0)return notify("Enter a valid package name and price.");const update=await sb.from("packages").update({name,price,description,updated_at:new Date().toISOString()}).eq("id",id);if(update.error)return notify(update.error.message);const del=await sb.from("package_courses").delete().eq("package_id",id);if(del.error)return notify(del.error.message);if(chosen.length){const ins=await sb.from("package_courses").insert(chosen.map(course_id=>({package_id:id,course_id})));if(ins.error)return notify(ins.error.message)}await logAdminActivity("package_updated","package",id,{name,price,course_count:chosen.length});await refreshPublicPackages();await loadAdmin()});
+$$(".save-package").forEach(button=>button.onclick=async()=>{
+ const id=button.dataset.id;
+ const select=$('.package-courses[data-id="'+id+'"]');
+ const chosen=[...select.selectedOptions].map(option=>option.value);
+ const name=$('.package-name[data-id="'+id+'"]').value.trim();
+ const price=Number($('.package-price[data-id="'+id+'"]').value);
+ const description=$('.package-description[data-id="'+id+'"]').value.trim();
+ if(!name||!Number.isFinite(price)||price<=0){notify("Enter a valid package name and price.","warning");return}
+ if(!chosen.length){notify("Choose at least one course for this package.","warning");return}
+ button.disabled=true;
+ const originalLabel=button.textContent;
+ button.textContent="Saving…";
+ let addedIds=[],removedIds=[];
+ try{
+  const {data:existing,error:existingError}=await sb.from("package_courses").select("course_id").eq("package_id",id);
+  if(existingError)throw existingError;
+  const existingIds=(existing||[]).map(row=>row.course_id);
+  const existingSet=new Set(existingIds),chosenSet=new Set(chosen);
+  addedIds=chosen.filter(courseId=>!existingSet.has(courseId));
+  removedIds=existingIds.filter(courseId=>!chosenSet.has(courseId));
+  if(addedIds.length){
+   const {error:insertError}=await sb.from("package_courses").insert(addedIds.map(course_id=>({package_id:id,course_id})));
+   if(insertError)throw insertError;
+  }
+  if(removedIds.length){
+   const {error:deleteError}=await sb.from("package_courses").delete().eq("package_id",id).in("course_id",removedIds);
+   if(deleteError)throw deleteError;
+  }
+  const {error:updateError}=await sb.from("packages").update({name,price,description,updated_at:new Date().toISOString()}).eq("id",id);
+  if(updateError)throw updateError;
+  await logAdminActivity("package_updated","package",id,{name,price,course_count:chosen.length});
+  await refreshPublicPackages();
+  notify("Package updated successfully.","success");
+  await loadAdmin();
+ }catch(error){
+  const rollbackErrors=[];
+  if(addedIds.length){
+   const rollback=await sb.from("package_courses").delete().eq("package_id",id).in("course_id",addedIds);
+   if(rollback.error)rollbackErrors.push("New course links could not be rolled back: "+rollback.error.message);
+  }
+  if(removedIds.length){
+   const rollback=await sb.from("package_courses").insert(removedIds.map(course_id=>({package_id:id,course_id})));
+   if(rollback.error)rollbackErrors.push("Removed course links could not be restored: "+rollback.error.message);
+  }
+  notify((error?.message||"The package could not be saved.")+(rollbackErrors.length?" "+rollbackErrors.join(" "):""),"error");
+ }finally{
+  button.disabled=false;
+  button.textContent=originalLabel;
+ }
+});
 if($("#saveMethods"))$("#saveMethods").onclick=async()=>{let error=null;for(const input of $$(".method-number")){const r=await sb.from("payment_methods").update({account_reference:input.value}).eq("id",input.dataset.id);if(r.error)error=r.error}if(!error)await logAdminActivity("payment_methods_updated","payment_method",null,{updated_count:$(".method-number").length});setMessage("settingsMsg",error?.message||"Payment methods updated.","success");await loadPaymentMethods()};
 
 if($("#courseCreateForm"))$("#courseCreateForm").onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,f=new FormData(form),payload={title:String(f.get("title")).trim(),slug:String(f.get("slug")).trim().toLowerCase(),subject:String(f.get("subject")).trim(),category:String(f.get("category")).trim(),level:String(f.get("level")),price:Number(f.get("price")),duration_value:Number(f.get("duration_value")),duration_unit:String(f.get("duration_unit")),lesson_count:Number(f.get("lesson_count")||0),display_order:Number(f.get("display_order")||0),description:String(f.get("description")).trim(),is_published:true};if(!payload.title||!payload.slug||!Number.isFinite(payload.price)||payload.price<=0||!Number.isFinite(payload.duration_value)||payload.duration_value<1)return setMessage("courseCreateMsg","Check the course title, slug, price and duration.","error");const button=form.querySelector('button[type="submit"]');button.disabled=true;try{const {error}=await sb.from("courses").insert(payload);if(error)throw error;await refreshPublicCourses();await loadAdmin();const a=$("#adminArea");if(a)a.insertAdjacentHTML("afterbegin",msg("Course created and published. Open it to add levels and lessons.","success"))}catch(error){setMessage("courseCreateMsg",error?.message||"Course creation failed.","error");button.disabled=false}};
