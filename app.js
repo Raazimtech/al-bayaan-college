@@ -158,7 +158,7 @@ function courseArtwork(course,size="card"){
  const variant=[...slug].reduce((sum,char)=>sum+char.charCodeAt(0),0)%3;
  const safeLabel=esc(String(course?.subject||"LEARNING").toUpperCase().slice(0,22));
  let kind="general",drawing="";
- if(/arabic|qur.?an|higaad|xadiis|hadith|tafsiir|tafsir/.test(subject+" "+title.toLowerCase())){
+ if(/arabic|qur.*an|higaad|xadiis|hadith|tafsiir|tafsir/.test(subject+" "+title.toLowerCase())){
   kind=/arabic/.test(subject+" "+title.toLowerCase())?"arabic":"heritage";
   if(kind==="arabic"){
    drawing=variant===0?'<path d="M104 92h430M104 126h290" stroke="var(--art-accent)" stroke-width="2"/><text x="108" y="258" font-size="152" font-family="Noto Naskh Arabic,serif" fill="var(--art-deep)">ع</text><path d="M380 90v180M410 90v180M440 90v180" stroke="var(--art-blue)" stroke-width="3"/><rect x="472" y="90" width="70" height="176" fill="none" stroke="var(--art-deep)" stroke-width="2"/>':variant===1?'<rect x="72" y="70" width="210" height="220" fill="var(--art-blue)"/><text x="105" y="220" font-size="124" font-family="Noto Naskh Arabic,serif" fill="var(--art-deep)">ا</text><path d="M328 84h210M328 118h175M328 152h193M328 186h150" stroke="var(--art-accent)" stroke-width="4" stroke-linecap="round"/>':'<path d="M92 278c80-185 180-185 260 0M190 278c48-115 110-115 158 0M330 278c48-115 110-115 158 0" fill="none" stroke="var(--art-deep)" stroke-width="5"/><text x="225" y="185" font-size="90" font-family="Noto Naskh Arabic,serif" fill="var(--art-deep)">ع</text><path d="M92 80h445" stroke="var(--art-accent)" stroke-width="2"/>';
@@ -186,7 +186,7 @@ function courseArtwork(course,size="card"){
 function courseCard(c){
  const enrolled=!!session&&profile?.role==="student"&&studentCourseIds.has(c.id);
  const checking=!!session&&profile?.role==="student"&&!studentEntitlementsLoaded;
- return '<article class="course course-card">'+courseArtwork(c)+'<div class="course-top"><span class="level">'+esc(c.level||"Course")+'</span></div><div class="course-body"><p class="course-kicker">'+esc(c.subject||"AL-BAYAAN COURSE")+'</p><h3>'+esc(c.title)+'</h3>'+(enrolled?'<span class="pill active">Already enrolled</span>':checking?'<span class="pill">Checking access</span>':"")+'<p>'+esc(c.description||"Explore this course at Al-Bayaan College.")+'</p></div><div class="meta"><span>'+Number(c.lesson_count||0)+' lessons</span><span>'+Number(c.duration_value||0)+' '+esc(c.duration_unit||"weeks")+'</span></div><div class="price-row"><span class="price">'+money(c.price)+'</span><a class="btn small" href="course-details.html#course/'+encodeURIComponent(c.slug)+'">View Details</a></div></article>';
+ return '<article class="course course-card">'+courseArtwork(c)+'<div class="course-body"><div class="course-card-topline"><p class="course-kicker">'+esc(c.subject||"AL-BAYAAN COURSE")+'</p><span class="level">'+esc(c.level||"Course")+'</span></div><h3>'+esc(c.title)+'</h3>'+(enrolled?'<span class="pill active">Already enrolled</span>':checking?'<span class="pill">Checking access</span>':"")+'<p>'+esc(c.description||"Explore this course at Al-Bayaan College.")+'</p></div><div class="meta"><span>'+Number(c.lesson_count||0)+' lessons</span><span>'+Number(c.duration_value||0)+' '+esc(c.duration_unit||"weeks")+'</span></div><div class="price-row"><span class="price">'+money(c.price)+'</span><a class="btn small" href="course-details.html#course/'+encodeURIComponent(c.slug)+'">View Details</a></div></article>';
 }
 function renderHomeFeaturedCourses(){
  const target=$("#homeFeaturedCourses");
