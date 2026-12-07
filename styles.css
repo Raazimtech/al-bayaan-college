@@ -1031,3 +1031,16 @@ body.admin-workspace-active .admin-nav-btn{min-height:42px}
   color:#fff;
 }
 .home-page .top .language-btn .language-label{display:none}
+
+
+/* Keep the homepage mobile menu visible over the hero image */
+.home-page .top .mobile-menu{
+  color:#fff;
+  background:rgba(7,22,38,.58);
+  border-color:rgba(255,255,255,.5);
+}
+.home-page .top .mobile-menu:hover{
+  color:#fff;
+  background:rgba(7,22,38,.78);
+  border-color:rgba(255,255,255,.75);
+}
