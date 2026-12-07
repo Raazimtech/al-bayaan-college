@@ -960,3 +960,49 @@ body.admin-workspace-active .admin-nav-btn{min-height:42px}
     background:linear-gradient(90deg,rgba(5,18,32,.84) 0%,rgba(5,18,32,.68) 62%,rgba(5,18,32,.32) 100%);
   }
 }
+
+
+/* Homepage header: transparent shell, pill treatment only on the link navigation */
+.home-page .top{
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  width:100%;
+  height:88px;
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  z-index:30;
+}
+.home-page .top .nav{position:relative}
+.home-page .top .links{
+  padding:6px 18px;
+  border:1px solid rgba(255,255,255,.24);
+  border-radius:999px;
+  background:rgba(7,22,38,.38);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  color:#fff;
+}
+.home-page .top .links a,
+.home-page .top .links a:hover,
+.home-page .top .links a.active{color:#fff}
+.home-page .top .links a:after{background:#fff}
+@media(max-width:600px){
+  .home-page .top{height:68px}
+  .home-page .top .links{
+    top:62px;
+    left:auto;
+    right:16px;
+    width:min(290px,calc(100vw - 32px));
+    padding:17px 20px;
+    border:1px solid rgba(255,255,255,.24);
+    border-radius:22px;
+    background:rgba(7,22,38,.94);
+    box-shadow:0 14px 34px rgba(0,0,0,.2);
+  }
+  .home-page .top .links a{color:#fff}
+}
