@@ -922,3 +922,12 @@ body.admin-workspace-active .admin-nav-btn{min-height:42px}
  .about-purpose-layout,.about-approach-layout{grid-template-columns:1fr;gap:25px}
  .about-closing-layout{align-items:flex-start;flex-direction:column}
 }
+
+
+/* Course-specific photographic thumbnails */
+.course-artwork{display:block;width:100%;height:176px;margin:0 0 15px;overflow:hidden;border-radius:8px;background:#edf1f5}
+.course-artwork img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.course-detail-art{flex:0 0 220px;max-width:38%}
+.course-artwork.art-detail{height:170px;margin:0;border-radius:9px}
+.course-artwork.art-detail img{object-fit:cover}
+@media(max-width:850px){.course-detail-art{max-width:100%;flex-basis:100%}.course-artwork.art-detail{height:190px}}
