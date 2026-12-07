@@ -931,3 +931,14 @@ body.admin-workspace-active .admin-nav-btn{min-height:42px}
 .course-artwork.art-detail{height:170px;margin:0;border-radius:9px}
 .course-artwork.art-detail img{object-fit:cover}
 @media(max-width:850px){.course-detail-art{max-width:100%;flex-basis:100%}.course-artwork.art-detail{height:190px}}
+
+
+/* Homepage hero: white typography over hero.png */
+.hero.home-hero .eyebrow,
+.hero.home-hero h1,
+.hero.home-hero h1 em,
+.hero.home-hero .hero-lede,
+.hero.home-hero .text-link,
+.hero.home-hero .hero-note{
+  color:#fff;
+}
