@@ -942,3 +942,21 @@ body.admin-workspace-active .admin-nav-btn{min-height:42px}
 .hero.home-hero .hero-note{
   color:#fff;
 }
+
+
+/* Improve hero text contrast without replacing or obscuring hero.png */
+.hero.home-hero:before{
+  content:"";
+  display:block;
+  position:absolute;
+  inset:0;
+  z-index:0;
+  background:linear-gradient(90deg,rgba(5,18,32,.86) 0%,rgba(5,18,32,.70) 43%,rgba(5,18,32,.28) 76%,rgba(5,18,32,.08) 100%);
+  pointer-events:none;
+}
+.hero.home-hero .hero-copy{z-index:2}
+@media(max-width:700px){
+  .hero.home-hero:after{
+    background:linear-gradient(90deg,rgba(5,18,32,.84) 0%,rgba(5,18,32,.68) 62%,rgba(5,18,32,.32) 100%);
+  }
+}
