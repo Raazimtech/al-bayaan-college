@@ -920,3 +920,11 @@ html[data-theme="dark"] .home-closing h2,html[data-theme="dark"] .about-closing 
  .home-hero-actions .btn{width:100%}.course-body{padding:16px}.footer-content{gap:22px 14px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+.about-commitment{padding:76px 0;background:var(--surface)}
+.about-commitment-layout{display:grid;grid-template-columns:.6fr 1.4fr;gap:8vw}
+.about-commitment h2{max-width:790px;margin:0 0 17px;color:var(--navy);font-size:clamp(30px,3.6vw,46px);line-height:1.12;letter-spacing:-1.3px}
+.about-commitment p:not(.section-label){max-width:740px;margin:0;color:var(--text-secondary);font-size:15px;line-height:1.85}
+html[data-theme="dark"] .about-commitment{background:var(--page-bg)}
+html[data-theme="dark"] .announcement-edit-form,html[data-theme="dark"] .admin-level-edit-form,html[data-theme="dark"] .lesson-edit-form,html[data-theme="dark"] .admin-material-builder,html[data-theme="dark"] .course-material-builder{background:#102A42;border-color:#2A4862;color:#E5EEF6}
+@media(max-width:700px){.about-commitment{padding:54px 0}.about-commitment-layout{grid-template-columns:1fr;gap:20px}.about-commitment h2{font-size:33px}}
